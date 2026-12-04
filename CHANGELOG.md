@@ -6,55 +6,63 @@ the GitHub release.
 
 ## Unveröffentlicht
 
-- Neu: *Ansicht → Gelaserte Bereiche markieren* – während des Laserns zeichnet TiLaser mit, was schon gelasert ist;
-  die Farbe zeigt, wie oft (orange 1×, rot 2×, lila 3×, blau 4×+), auch über mehrere Durchgänge und erneute Starts.
-- Fingerzinken, Puzzle-Verbindung, Snap-Lock und Hammerverbindung an schrägen Kanten: nur noch ganze Zinken, Nasen,
-  Laschen bzw. Zapfen; sie werden nur auf dem Stück der Kante verteilt, auf dem sie (und ihre Schlitze/Löcher) ganz
-  in die Teile passen – nichts ragt mehr über eine schräg anschließende Nachbarkante.
-- Biegescharnier (in einer Fläche und zwischen zwei Kanten): optional *Stress Relief* – kleine Löcher an den
-  Schlitzenden im Material, wie Dogbones, damit das Holz beim Biegen nicht einreißt.
-- Biegescharnier zwischen zwei Kanten: Die Kontur des verbundenen Teils ist jetzt exakt – an den Enden der
-  Biegezone blieb sonst eine minimal schräge statt einer geraden Kante; bei gleich breiten Teilen entsteht ein
-  glattes Rechteck ohne Zwischenpunkte.
-- Fingerzinken an Kante: neue Art *Kante an Fläche* (T-Verbindung) – Zinken am einen Teil, passende Löcher in der
+## 0.10.0
+
+**Neue Verbindungen und Verschlüsse aus dem Material (Beta).** Viele neue Werkzeuge zum Verbinden von Teilen,
+genaueres Verschieben und Fangen, und während des Laserns sieht man, was schon gelasert ist.
+
+### Neue Werkzeuge (*Werkzeuge*)
+
+- **Puzzle-Verbindung an Kante:** verbindet zwei flach Kante an Kante liegende Teile mit runden Puzzle-Nasen
+  (schmaler Hals, formschlüssig); Nasengröße, Anzahl, Spiel und Nasen abwechselnd an beiden Teilen einstellbar.
+- **Snap-Lock an Kante:** federnde Rastlaschen mit Haken an einem Teil und passende Schlitze im anderen –
+  Steckverbindung im rechten Winkel ohne Leim.
+- **Hammerverbindung an Kante** (nach der Hammer-Joint-Zeichnung von Lasersheets): Zapfen mit mitgelasertem Keil
+  an zwei Haltestegen und passende Zapfenlöcher – der eingeschlagene Keil spreizt den Zapfen im Loch.
+- **Knöchelscharnier an Kante:** Scharnier nur aus Laserteilen zwischen zwei Boxteilen (z. B. Rückwand von Box
+  und Deckel) – abgeschrägte Knöchel mit je zwei Fingerzinken in Schlitzen der Wände und ein mitgelaserter
+  Vierkantstift (oder Rundstab). Beliebig viele Scharniere entlang der Kante. Der Vierkantstift sitzt im ersten
+  und letzten Knöchel des ersten Teils fest (Vierkantloch) und dreht sich in den übrigen.
+- **Federverschluss an Kante:** Schnappverschluss für Deckel – Zunge mit Haken an einer Mäanderfeder (S-Form,
+  runde Wendungen) im einen Teil, Aussparung mit Schulter im anderen; Öffnen per Drucktaste.
+- **Federriegel mit Haken:** Riegel hinter der Vorderwand, dessen Haken durch Schlitze im Deckel greifen; T-Halter
+  in Öse (am Ende einer langen Mäanderfeder) und Langloch, Öffnen durch Schieben der Hakenköpfe. Hakennase mit
+  steiler, einstellbarer Schräge (Standard 60°) und verrundeter Spitze; optional mit innerer Lage (zweiter
+  Boden), zwischen der und der Wand der Riegel liegt.
+- **Biegescharnier zwischen zwei Kanten:** zwei Kanten anklicken, Radius und Winkel eingeben – TiLaser legt die
+  Teile im Abstand der Biegelänge aneinander, verbindet sie zu einem Teil und versieht die Biegezone mit dem
+  Biegescharnier-Muster.
+- **Teile nummerieren:** Teile in Lesereihenfolge durchnummerieren und die Nummer an der Stelle mit dem meisten
+  Platz eingravieren; gleiche Teile (auch gedreht, wahlweise gespiegelt) bekommen dieselbe Nummer.
+- **Fingerzinken an Kante – Kante an Fläche** (T-Verbindung): Zinken am einen Teil, passende Löcher in der
   Fläche des anderen im einstellbaren Abstand von dessen Kante; Zinkenlänge und Spiel einstellbar.
-- Neu: *Ansicht → An Knoten fangen* – ein Teil an einem Knoten greifen und ziehen; der Knoten rastet an Knoten
-  anderer Teile ein (orange Markierung, Alt = ohne Fangen).
-- Feineres Verschieben mit den Pfeiltasten: Strg = 0,1 mm (weiterhin 1 mm, Shift = 10 mm); alle drei Schrittweiten
-  einstellbar unter *Ansicht → Schrittweiten der Pfeiltasten…* (werden gespeichert).
-- Neu: *Werkzeuge → Federriegel mit Haken…* – Riegel hinter der Vorderwand, dessen Haken durch Schlitze im Deckel
-  greifen; T-Halter in Öse (am Ende einer langen Mäanderfeder) und Langloch, Öffnen durch Schieben der Hakenköpfe. Hakennase mit
-  steiler, einstellbarer Schräge (Standard 60°) und verrundeter Spitze. Optional
-  mit innerer Lage (zweiter Boden), zwischen der und der Wand der Riegel liegt; dort Schlitze für die Halterköpfe.
-- Neu: *Werkzeuge → Federverschluss an Kante…* – Schnappverschluss für Deckel: Zunge mit Haken an einer
-  Mäanderfeder (S-Form, runde Wendungen) im einen Teil, Aussparung mit Schulter im anderen; Öffnen per Drucktaste.
-- Gruppieren und Gruppierung aufheben sind bei vielen Teilen deutlich schneller (Zuordnung der Löcher zu ihren
-  Außenkonturen vorgefiltert, Auswahl-Aktualisierung nur noch einmal am Ende statt für jedes Teil).
-- Knöchelscharnier: Beim mitgelaserten Vierkantstift haben der erste und der letzte Knöchel des ersten
-  Teils ein Vierkantloch (bei ungerader Anzahl die beiden äußeren) – der Stift sitzt dort fest und dreht sich nur in den übrigen Knöcheln; die Knöchel werden je Teil getrennt abgelegt.
 - Materialtest, Fokustest und Zeilenabstandstest stehen gemeinsam unter *Werkzeuge → Lasertests*.
-- **Teile nummerieren** (*Werkzeuge*): Teile in Lesereihenfolge durchnummerieren und die Nummer an der Stelle
-  mit dem meisten Platz eingravieren; gleiche Teile (auch gedreht, wahlweise gespiegelt) bekommen dieselbe
-  Nummer.
-- **Biegescharnier zwischen zwei Kanten** (*Werkzeuge*): zwei Kanten anklicken, Radius und Winkel eingeben –
-  TiLaser legt die Teile im Abstand der Biegelänge aneinander, verbindet sie zu einem Teil und versieht die
-  Biegezone mit dem Biegescharnier-Muster.
-- **Knöchelscharnier:** beliebig viele Scharniere entlang der Kante (für breite Teile).
-- **Behoben:** *Rückgängig* nach Werkzeugen, die Objekte ersetzen (Fingerzinken, Puzzle-, Snap-Lock-,
-  Hammerverbindung, Knöchelscharnier u. a.), meldete einen Fehler bzw. beendete das Programm. Ursache: Beim
-  Neuaufbau der Zeichenfläche wurde die Auswahl mit Objekten gemeldet, die es im wiederhergestellten Projekt
-  nicht mehr gab.
-- **Puzzle-Verbindung an Kante** (*Werkzeuge*): verbindet zwei flach Kante an Kante liegende Teile mit
-  runden Puzzle-Nasen (schmaler Hals, formschlüssig); Nasengröße, Anzahl, Spiel und Nasen abwechselnd an
-  beiden Teilen einstellbar.
-- **Snap-Lock an Kante** (*Werkzeuge*): federnde Rastlaschen mit Haken an einem Teil und passende Schlitze im
-  anderen – Steckverbindung im rechten Winkel ohne Leim.
-- **Hammerverbindung an Kante** (*Werkzeuge*, nach der Hammer-Joint-Zeichnung von Lasersheets): Zapfen mit
-  mitgelasertem Keil an zwei Haltestegen und passende Zapfenlöcher – der eingeschlagene Keil spreizt den Zapfen
-  im Loch (ohne Schrauben und Leim).
-- **Knöchelscharnier an Kante** (*Werkzeuge*): Scharnier nur aus Laserteilen zwischen zwei Boxteilen (z. B.
-  Rückwand von Box und Deckel) – abgeschrägte Knöchel mit je zwei Fingerzinken in Schlitzen der Wände und ein
-  mitgelaserter Vierkantstift (oder Rundstab).
+
+### Bedienung und Anzeige
+
+- **Gelaserte Bereiche markieren** (*Ansicht*): Während des Laserns zeichnet TiLaser mit, was schon gelasert
+  ist; die Farbe zeigt, wie oft (orange 1×, rot 2×, lila 3×, blau 4×+) – auch über mehrere Durchgänge und
+  erneute Starts. Mitverfolgt über die Zeilenbestätigung und die Kopfposition der Steuerung.
+- **An Knoten fangen** (*Ansicht*): ein Teil an einem Knoten greifen und ziehen; der Knoten rastet an Knoten
+  anderer Teile ein (orange Markierung, Alt = ohne Fangen).
+- **Pfeiltasten:** Strg verschiebt fein (0,1 mm), ohne Taste 1 mm, Shift 10 mm; alle drei Schrittweiten
+  einstellbar unter *Ansicht → Schrittweiten der Pfeiltasten…* (werden gespeichert).
+
+### Verbesserungen
+
+- Biegescharnier (in einer Fläche und zwischen zwei Kanten): optional **Stress Relief** – kleine Löcher an den
+  Schlitzenden im Material, wie Dogbones, damit das Holz beim Biegen nicht einreißt.
+- Fingerzinken, Puzzle-Verbindung, Snap-Lock und Hammerverbindung an **schrägen Kanten**: nur noch ganze Zinken,
+  Nasen, Laschen bzw. Zapfen; sie werden nur auf dem Stück der Kante verteilt, auf dem sie (und ihre
+  Schlitze/Löcher) ganz in die Teile passen – nichts ragt mehr über eine schräg anschließende Nachbarkante.
+- Gruppieren und Gruppierung aufheben sind bei vielen Teilen deutlich schneller.
+
+### Behoben
+
+- *Rückgängig* nach Werkzeugen, die Objekte ersetzen (Fingerzinken, Puzzle-, Snap-Lock-, Hammerverbindung,
+  Knöchelscharnier u. a.), meldete einen Fehler bzw. beendete das Programm.
+- Biegescharnier zwischen zwei Kanten: An den Enden der Biegezone blieb eine minimal schräge statt einer geraden
+  Kante; bei gleich breiten Teilen entsteht jetzt ein glattes Rechteck ohne Zwischenpunkte.
 
 ## 0.9.1
 

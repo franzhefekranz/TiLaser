@@ -58,7 +58,7 @@ von Virenscannern beanstandet. Die Konfiguration steht in `packaging/tilaser.spe
 `packaging/windows/tilaser.iss`.
 
 **Neue Version veröffentlichen:** `__version__` in `tilaser/__init__.py` erhöhen, in `CHANGELOG.md` einen
-Abschnitt `## <Version>` schreiben, beides nach `main` bringen, dann `git tag v0.9.1 && git push origin v0.9.1`.
+Abschnitt `## <Version>` schreiben, beides nach `main` bringen, dann `git tag v0.10.0 && git push origin v0.10.0`.
 Der Workflow `.github/workflows/build.yml` baut alle Pakete und legt ein GitHub-Release mit dem Text aus
 `CHANGELOG.md` an (Versionen 0.x als Vorabversion).
 
