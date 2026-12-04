@@ -2558,6 +2558,34 @@ def test_snap_hammer_slanted():
     _, rb, _, _ = hammer_joint(A, B, HammerSpec(count=4, width=16))
     assert len(rb) == 5 and all(inside(r, [B[0]]).all() for r in rb[1:])
 
+
+def test_burn_tracking():
+    from tilaser.core.burnmark import BurnTracker, job_moves, seg_key
+    lines = ["; Kommentar", "G21", "G90", "M3 S0", "G0 X0 Y0 S0", "G1 X10 Y0 F600 S500", "G1 X10 Y10",
+             "G0 X20 Y0 S0", "G1 X30 Y0 S500", "G91", "G1 X0 Y5", "G90", "M5"]
+    mv = job_moves(lines, offset=(2.0, 1.0), y_scale=2.0)
+    # Zeilen zählen wie beim Senden (ohne Kommentare); Koordinaten auf die Zeichenfläche zurückgerechnet
+    assert mv[:, 0].tolist() == [4, 5, 6, 7, 9]
+    assert mv[:, 5].tolist() == [1, 1, 0, 1, 1]                                 # G0 brennt nie
+    assert np.allclose(mv[0, 1:5], [-2, -1, 8, -1]) and np.allclose(mv[1, 1:5], [8, -1, 8, 4])
+    assert np.allclose(mv[4, 1:5], [28, -1, 28, 1.5])                            # relativ (G91)
+    t = BurnTracker(lines, (2.0, 1.0), 2.0)
+    new, cur = t.update(acked=13)
+    assert new == [] and cur is None                                           # ohne Position: Puffer abwarten
+    new, cur = t.update(pos=(10.0, 5.0))                                       # Kopf auf dem 2. Abschnitt
+    assert new == [0] and cur[0] == 1 and abs(cur[1] - 0.5) < 1e-9
+    new, cur = t.update(pos=(25.0, 0.0))                                       # über die Leerfahrt hinaus
+    assert new == [1] and cur[0] == 3
+    assert t.finish() == [3, 4]
+    # ohne Positionsmeldungen (z. B. Marlin): mit Verzögerung über die bestätigten Zeilen
+    many = ["G21", "G90", "M3 S500"] + [f"G1 X{i} Y0 F600" for i in range(1, 60)] + ["M5"]
+    t2 = BurnTracker(many)
+    new, _ = t2.update(acked=40)
+    assert len(new) == 40 - BurnTracker.LAG - 4           # erste Bewegung ab Zeile 4 (vorher keine Position)
+    assert len(t2.finish()) == (40 - 4) - len(new)                # fertig: alles Bestätigte
+    # zweiter Durchgang über dieselbe Kontur: gleiche Stelle -> gleicher Schlüssel, egal in welcher Richtung
+    assert seg_key(0, 0, 10, 0) == seg_key(10, 0, 0, 0.001)
+
 if __name__ == "__main__":
     import inspect
     for name, fn in list(globals().items()):

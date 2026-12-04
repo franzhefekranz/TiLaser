@@ -6,6 +6,8 @@ the GitHub release.
 
 ## Unveröffentlicht
 
+- Neu: *Ansicht → Gelaserte Bereiche markieren* – während des Laserns zeichnet TiLaser mit, was schon gelasert ist;
+  die Farbe zeigt, wie oft (orange 1×, rot 2×, lila 3×, blau 4×+), auch über mehrere Durchgänge und erneute Starts.
 - Fingerzinken, Puzzle-Verbindung, Snap-Lock und Hammerverbindung an schrägen Kanten: nur noch ganze Zinken, Nasen,
   Laschen bzw. Zapfen; sie werden nur auf dem Stück der Kante verteilt, auf dem sie (und ihre Schlitze/Löcher) ganz
   in die Teile passen – nichts ragt mehr über eine schräg anschließende Nachbarkante.

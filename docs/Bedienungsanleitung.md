@@ -1304,6 +1304,35 @@ Beschleunigung; reale Aufträge dauern meist etwas länger.
 zeigt den Laserkopf, bereits gelaserte Wege erscheinen kräftig. Die Abspielgeschwindigkeit (1× bis 500×) ist
 daneben wählbar.
 
+<!-- hilfe: gelasert -->
+### Gelaserte Bereiche
+
+Während ein Auftrag läuft, zeichnet TiLaser auf der Arbeitsfläche mit, **was schon gelasert ist** – als
+breite, halb durchsichtige Linie über den Objekten. Die **Farbe zeigt, wie oft** eine Stelle gelasert wurde:
+
+| Farbe | Gelasert |
+|---|---|
+| Orange | 1× |
+| Rot | 2× |
+| Lila | 3× |
+| Blau | 4× und öfter |
+
+So sieht man bei **mehreren Durchgängen** (Ebene mit 2× oder 3×), wie weit der Laser ist, und nach einem
+**erneuten Start** desselben Auftrags (z. B. weil er nicht ganz durchgeschnitten hat), welche Stellen schon
+zweimal dran waren. Auch ein mit *Fortsetzen* weitergeführter Auftrag wird mitgezählt.
+
+- TiLaser verfolgt dazu, welche Zeilen die Steuerung angenommen hat, und gleicht das mit der gemeldeten
+  **Kopfposition** ab (die Steuerung puffert einige Zeilen im Voraus). Ohne Positionsmeldung wird mit etwas
+  Verzögerung markiert; am Ende des Auftrags ist alles markiert.
+- Der Auftragsversatz (*Ursprung: Aktuelle Position*) wird herausgerechnet – die Markierung liegt immer auf
+  den Objekten.
+- *Ansicht → Gelaserte Bereiche markieren* blendet die Markierung aus oder ein (Standard: an).
+  *Ansicht → Markierung gelaserter Bereiche löschen* fängt neu an, z. B. bei neuem Material. Die Markierung
+  bleibt auch beim Öffnen eines anderen Projekts stehen, sie gehört zum Bett, nicht zum Projekt.
+- Bei einem Abbruch bleibt markiert, was bis dahin gelasert war.
+
+![Gelaserte Bereiche: einmal (orange), zweimal (rot), gerade in Arbeit](screenshots/gelasert.png)
+
 ---
 
 <!-- hilfe: kamera -->
@@ -1666,6 +1695,8 @@ Die Schnittreihenfolge wirkt, wenn in den Maschineneinstellungen *Objekt für Ob
 | Sprache / Language | | Sprache der Oberfläche wählen; *Eigene Übersetzung anlegen / bearbeiten…* legt eine Sprachdatei an ([Kapitel 21](#21-sprache-und-übersetzungen)) |
 | Alles zeigen | Strg+0 | Zoom auf alle Objekte und das Bett |
 | Werkzeugweg-Vorschau | Strg+P | Brenn- und Leerwege anzeigen ([Kapitel 13](#13-vorschau-und-simulation)) |
+| Gelaserte Bereiche markieren | | Während des Laserns mitzeichnen, was schon gelasert ist; Farbe nach Anzahl ([Gelaserte Bereiche](#gelaserte-bereiche)) |
+| Markierung gelaserter Bereiche löschen | | Markierung zurücksetzen, z. B. bei neuem Material |
 | G-Code anzeigen… | | Fenster mit dem erzeugten G-Code (sehr lange Dateien werden gekürzt angezeigt; der Export ist vollständig) |
 | Am Raster fangen | Strg+Umschalt+F | Beim Verschieben und Zeichnen am Raster einrasten |
 | Schrittweiten der Pfeiltasten… | | Wie weit die Pfeiltasten verschieben: klein (Strg), mittel, groß (Shift); wird gespeichert |

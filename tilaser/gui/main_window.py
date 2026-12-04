@@ -152,6 +152,10 @@ class MainWindow(QMainWindow):
         self.camera_panel.flameDetected.connect(self._on_flame)
         self.machine.jobEnded.connect(lambda _s: self.camera_panel.job_finished())
         self.machine.jobEnded.connect(self._on_job_ended)
+        self.machine.bridge.progress.connect(self._burn_progress)
+        self.machine.bridge.status.connect(self._burn_status)
+        self.machine.jobEnded.connect(self._burn_ended)
+        self._burn = None
         self.machine.jobStarted.connect(self._job_log_started)
         self.machine.jobEnded.connect(self._job_log_ended)
         self.machine.macrosEdited.connect(self._bind_macro_keys)
@@ -383,6 +387,13 @@ class MainWindow(QMainWindow):
         self.a_show_gcode = self._act("G-Code anzeigen…", self.show_gcode)
         for a in (self.a_fit, self.a_preview, self.a_show_gcode):
             v.addAction(a)
+        self.a_burned = self._act("Gelaserte Bereiche markieren", self._toggle_burned, None,
+                                  "Zeigt während und nach dem Lasern, was schon gelasert wurde – Farbe je nach "
+                                  "Anzahl: orange 1×, rot 2×, lila 3×, blau 4× und öfter")
+        self.a_burned.setCheckable(True)
+        self.a_burned.setChecked(True)
+        v.addAction(self.a_burned)
+        v.addAction(self._act("Markierung gelaserter Bereiche löschen", self.clear_burned))
         v.addSeparator()
         self.a_snap = self._act("Am Raster fangen", self._toggle_snap, "Ctrl+Shift+F",
                                 "Linke untere Objektecke beim Ziehen auf das Raster legen")
@@ -1292,7 +1303,9 @@ class MainWindow(QMainWindow):
             return
         self._var_job = True                     # nach dem Auftrag Platzhalter weiterzählen
         self._prepare_job_log("Auftrag", res, "TiLaser")
-        self.machine.run_job(res.lines)
+        self._track_burn(res.lines, offset)
+        if not self.machine.run_job(res.lines):
+            self._burn = None
 
     def run_frame(self):
         try:
@@ -2585,7 +2598,9 @@ class MainWindow(QMainWindow):
         lines = resume_lines(conn.last_job, n - 1, self.profile, z_now)
         if QMessageBox.question(self, "Fortsetzen", f"Ab Zeile {n} fortsetzen ({total - n + 1} Zeilen)?\n"
                                 "Werkstück darf nicht verschoben worden sein!") == QMessageBox.StandardButton.Yes:
-            self.machine.run_job(lines)
+            self._track_burn(lines, getattr(self, "_burn_offset", (0.0, 0.0)))
+            if not self.machine.run_job(lines):
+                self._burn = None
 
     def _toggle_rotary(self):
         self.profile.rotary = self.a_rotary.isChecked()
@@ -3133,6 +3148,58 @@ class MainWindow(QMainWindow):
             dlg.apply(self.profile)
             storage.save_machine(self.profile)
 
+    # ------------------------------------------------------------ Gelaserte Bereiche
+    def _track_burn(self, lines, offset=(0.0, 0.0)):
+        """Vor dem Senden: Bewegungen des Auftrags merken, um die gelaserten Stellen mitzuzeichnen."""
+        from ..core.burnmark import BurnTracker
+        self._burn_offset = tuple(offset)
+        try:
+            self._burn = BurnTracker(lines, offset, self.profile.y_scale)
+        except Exception:
+            self._burn = None
+
+    def _burn_apply(self, res):
+        if self._burn is None:
+            return
+        new, cur = res
+        mv = self._burn.moves
+        if new:
+            self.canvas.add_burned(mv[new, 1:5])
+        if cur is not None and mv[cur[0], 5] > 0:
+            x0, y0, x1, y1 = mv[cur[0], 1:5]
+            t = cur[1]
+            self.canvas.set_burn_current((x0, y0, x0 + (x1 - x0) * t, y0 + (y1 - y0) * t))
+        else:
+            self.canvas.set_burn_current(None)
+
+    def _burn_progress(self, done, total):
+        if self._burn is not None:
+            self._burn_apply(self._burn.update(acked=done))
+
+    def _burn_status(self, st: dict):
+        if self._burn is None:
+            return
+        pos = st.get("WPos") or st.get("MPos")
+        if pos:
+            self._burn_apply(self._burn.update(pos=pos[:2]))
+
+    def _burn_ended(self, state):
+        if self._burn is None:
+            return
+        if state == "done":
+            new = self._burn.finish()
+            if new:
+                self.canvas.add_burned(self._burn.moves[new, 1:5])
+        self.canvas.set_burn_current(None)
+        self._burn = None
+
+    def _toggle_burned(self):
+        self.canvas.set_burn_visible(self.a_burned.isChecked())
+
+    def clear_burned(self):
+        self.canvas.clear_burned()
+        self.statusBar().showMessage("Markierung der gelaserten Bereiche gelöscht.", 4000)
+
     def _on_job_ended(self, state):
         was = self.__dict__.pop("_var_job", False)
         if was and state == "done":
@@ -3378,7 +3445,9 @@ class MainWindow(QMainWindow):
         m._log(f"-- Auftrag über die Weboberfläche gestartet (ca. {fmt_time(res.time_s)}).")
         self._var_job = True
         self._prepare_job_log("Auftrag", res, "Weboberfläche")
-        m.run_job(res.lines)
+        self._track_burn(res.lines, offset)
+        if not m.run_job(res.lines):
+            self._burn = None
 
     def _live_bg_toggled(self, on):
         if on and len(self.profile.camera_h) != 9:

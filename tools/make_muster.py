@@ -102,6 +102,7 @@ def main():
     sheet([hinge, holes, slots, joint, gears, puzzle, sten], 3, "muster_generatoren.png")
     joint_types()
     surface_joint_example()
+    burned_example()
     hinge_types()
     puzzle_types()
     snap_types()
@@ -156,6 +157,35 @@ def surface_joint_example():
         d.rectangle((ox2 + i * w * s2, oy2, ox2 + (i + 1) * w * s2, oy2 + t * s2), fill=HOLZ, outline=TEXT)
     d.text((ox2 + 45 * s2, 370), _t("zusammengesteckt (Ansicht von vorn)"), fill=TEXT, font=_font(18), anchor="mm")
     im.save(os.path.join(OUT, "zinken_flaeche.png"), optimize=True)
+
+
+def burned_example():
+    """Gelaserte Bereiche: zwei Teile, eins einmal (orange), eins zweimal (rot), ein drittes in Arbeit."""
+    from tilaser.core.burnmark import BURN_COLORS
+    cols = [tuple(c[:3]) for c in BURN_COLORS]
+    im = Image.new("RGBA", (900, 330), (255, 255, 255, 255))
+    ov = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    d, do = ImageDraw.Draw(im), ImageDraw.Draw(ov)
+    alpha = [c[3] for c in BURN_COLORS]
+
+    def rr(x, y, w, h):
+        return [(x, y), (x + w, y), (x + w, y + h), (x, y + h), (x, y)]
+    parts = [rr(40, 50, 220, 160), rr(320, 50, 220, 160), rr(600, 50, 220, 160)]
+    holes = [rr(110, 100, 80, 60), rr(390, 100, 80, 60), rr(670, 100, 80, 60)]
+    for p in parts + holes:
+        d.line(p, fill=TEXT, width=2)
+    for p in (parts[0], holes[0]):                                  # 1× fertig
+        do.line(p, fill=cols[0] + (alpha[0],), width=9, joint="curve")
+    for p in (parts[1], holes[1]):                                  # 2× fertig
+        do.line(p, fill=cols[1] + (alpha[1],), width=9, joint="curve")
+    do.line(holes[2], fill=cols[0] + (alpha[0],), width=9, joint="curve")       # drittes Teil: Loch fertig,
+    do.line(parts[2][:2] + [(820, 150)], fill=cols[0] + (alpha[0],), width=9, joint="curve")  # Außenkontur halb
+    do.ellipse((812, 142, 828, 158), outline=(220, 0, 0, 255), width=3)
+    im = Image.alpha_composite(im, ov).convert("RGB")
+    d = ImageDraw.Draw(im)
+    for x, txt in ((150, "1× gelasert"), (430, "2× gelasert"), (710, "gerade in Arbeit")):
+        d.text((x, 270), _t(txt), fill=TEXT, font=_font(18), anchor="mm")
+    im.save(os.path.join(OUT, "gelasert.png"), optimize=True)
 
 
 def puzzle_types():

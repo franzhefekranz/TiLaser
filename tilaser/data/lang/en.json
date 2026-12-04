@@ -1564,5 +1564,12 @@
  "Der Durchmesser der Entlastungsbohrung muss kleiner als der Reihenabstand sein, sonst berührt sie die Nachbarreihe.": "The diameter of the relief hole must be smaller than the row spacing, otherwise it touches the neighbouring row.",
  "Auf die Kante ({0} mm nutzbar) passen keine {1} Nasen mit {2} mm – weniger Nasen oder kleinere Nasen wählen.": "{1} knobs of {2} mm do not fit on the edge ({0} mm usable) – choose fewer or smaller knobs.",
  "Auf die Kante ({0} mm nutzbar) passen keine {1} Laschen mit {2} mm – weniger oder schmalere Laschen wählen.": "{1} tabs of {2} mm do not fit on the edge ({0} mm usable) – choose fewer or narrower tabs.",
- "Auf die Kante ({0} mm nutzbar) passen keine {1} Zapfen mit {2} mm – weniger oder schmalere Zapfen wählen.": "{1} tenons of {2} mm do not fit on the edge ({0} mm usable) – choose fewer or narrower tenons."
+ "Auf die Kante ({0} mm nutzbar) passen keine {1} Zapfen mit {2} mm – weniger oder schmalere Zapfen wählen.": "{1} tenons of {2} mm do not fit on the edge ({0} mm usable) – choose fewer or narrower tenons.",
+ "Gelaserte Bereiche markieren": "Mark lasered areas",
+ "Markierung gelaserter Bereiche löschen": "Clear marking of lasered areas",
+ "Markierung der gelaserten Bereiche gelöscht.": "Marking of lasered areas cleared.",
+ "Zeigt während und nach dem Lasern, was schon gelasert wurde – Farbe je nach Anzahl: orange 1×, rot 2×, lila 3×, blau 4× und öfter": "Shows during and after lasering what has already been lasered – color by count: orange 1×, red 2×, purple 3×, blue 4× and more",
+ "1× gelasert": "lasered 1×",
+ "2× gelasert": "lasered 2×",
+ "gerade in Arbeit": "in progress"
 }

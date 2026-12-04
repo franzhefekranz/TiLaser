@@ -62,6 +62,7 @@ ACTIONS = {
     "Schablonen-Stege…": "zahnrad-puzzle",
     "Fokustest…": "fokustest", "Zeilenabstandstest…": "zeilenabstandstest",
     "Werkzeugweg-Vorschau": "vorschau", "Am Raster fangen": "anordnen",
+    "Gelaserte Bereiche markieren": "gelasert", "Markierung gelaserter Bereiche löschen": "gelasert",
     "Maschineneinstellungen…": "maschineneinstellungen", "GRBL-Einstellungen ($$)…": "grbl",
     "Makros bearbeiten…": "dlg-makros", "Auftragsprotokoll…": "auftragsprotokoll",
     "Weboberfläche…": "weboberflaeche", "Rotationsachse aktiv": "rotation",

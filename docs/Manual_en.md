@@ -1282,6 +1282,34 @@ into account; real jobs usually take a little longer.
 **Simulation:** with the preview on, play it with ▶ or drag the slider. A red circle shows the laser head,
 paths already lasered appear bold. The playback speed (1× to 500×) can be chosen next to it.
 
+<!-- hilfe: gelasert -->
+### Lasered areas
+
+While a job is running, TiLaser marks on the work area **what has already been lasered** – as a wide,
+semi-transparent line over the objects. The **color shows how often** a spot has been lasered:
+
+| Color | Lasered |
+|---|---|
+| Orange | 1× |
+| Red | 2× |
+| Purple | 3× |
+| Blue | 4× and more |
+
+This shows how far the laser is with **several passes** (layer with 2× or 3×), and after **starting the same
+job again** (e.g. because it did not cut all the way through) which spots have already been done twice. A job
+continued with *Resume* is counted as well.
+
+- To do this, TiLaser tracks which lines the controller has accepted and compares this with the reported **head
+  position** (the controller buffers a few lines ahead). Without position reports, marking follows with a
+  little delay; at the end of the job everything is marked.
+- The job offset (*Origin: current position*) is taken into account – the marking always lies on the objects.
+- *View → Mark lasered areas* hides or shows the marking (default: on). *View → Clear marking of lasered
+  areas* starts over, e.g. with new material. The marking stays when you open another project – it belongs to
+  the bed, not to the project.
+- If a job is stopped, what was lasered until then stays marked.
+
+![Lasered areas: once (orange), twice (red), in progress](screenshots/en/gelasert.png)
+
 ---
 
 <!-- hilfe: kamera -->
@@ -1642,6 +1670,8 @@ The cut order takes effect when *Object by object* is chosen in the machine sett
 | Sprache / Language | | Choose the language of the user interface; *Create / edit own translation…* creates a language file ([chapter 21](#21-language-and-translations)) |
 | Show all | Ctrl+0 | Zoom to all objects and the bed |
 | Toolpath preview | Ctrl+P | Show burn and travel moves ([chapter 13](#13-preview-and-simulation)) |
+| Mark lasered areas | | While lasering, mark what has already been lasered; color by count ([Lasered areas](#lasered-areas)) |
+| Clear marking of lasered areas | | Reset the marking, e.g. with new material |
 | Show G-code… | | Window with the generated G-code (very long files are shown shortened; the export is complete) |
 | Snap to grid | Ctrl+Shift+F | Snap to the grid when moving and drawing |
 | Arrow key step sizes… | | How far the arrow keys move: small (Ctrl), medium, large (Shift); saved |
