@@ -152,6 +152,10 @@ class MainWindow(QMainWindow):
         self.camera_panel.flameDetected.connect(self._on_flame)
         self.machine.jobEnded.connect(lambda _s: self.camera_panel.job_finished())
         self.machine.jobEnded.connect(self._on_job_ended)
+        self.machine.bridge.progress.connect(self._burn_progress)
+        self.machine.bridge.status.connect(self._burn_status)
+        self.machine.jobEnded.connect(self._burn_ended)
+        self._burn = None
         self.machine.jobStarted.connect(self._job_log_started)
         self.machine.jobEnded.connect(self._job_log_ended)
         self.machine.macrosEdited.connect(self._bind_macro_keys)
@@ -383,6 +387,13 @@ class MainWindow(QMainWindow):
         self.a_show_gcode = self._act("G-Code anzeigen…", self.show_gcode)
         for a in (self.a_fit, self.a_preview, self.a_show_gcode):
             v.addAction(a)
+        self.a_burned = self._act("Gelaserte Bereiche markieren", self._toggle_burned, None,
+                                  "Zeigt während und nach dem Lasern, was schon gelasert wurde – Farbe je nach "
+                                  "Anzahl: orange 1×, rot 2×, lila 3×, blau 4× und öfter")
+        self.a_burned.setCheckable(True)
+        self.a_burned.setChecked(True)
+        v.addAction(self.a_burned)
+        v.addAction(self._act("Markierung gelaserter Bereiche löschen", self.clear_burned))
         v.addSeparator()
         self.a_snap = self._act("Am Raster fangen", self._toggle_snap, "Ctrl+Shift+F",
                                 "Linke untere Objektecke beim Ziehen auf das Raster legen")
@@ -1292,7 +1303,9 @@ class MainWindow(QMainWindow):
             return
         self._var_job = True                     # nach dem Auftrag Platzhalter weiterzählen
         self._prepare_job_log("Auftrag", res, "TiLaser")
-        self.machine.run_job(res.lines)
+        self._track_burn(res.lines, offset)
+        if not self.machine.run_job(res.lines):
+            self._burn = None
 
     def run_frame(self):
         try:
@@ -1738,6 +1751,7 @@ class MainWindow(QMainWindow):
                       ("bridge", "Steg zwischen Schlitzen", "f", 3.0, (0.5, 50, 1, 0.5, " mm")),
                       ("spacing", "Abstand der Reihen", "f", 1.5, (0.3, 20, 2, 0.1, " mm")),
                       ("margin", "Abstand zum Rand", "f", 3.0, (0, 100, 1, 0.5, " mm")),
+                      ("relief", "Stress Relief an den Schlitzenden (Ø, 0 = aus)", "f", 0.0, (0, 10, 2, 0.1, " mm")),
                       ("angle", "Richtung der Schlitze", "f", 0.0, (-180, 180, 0, 15, " °")),
                       ("layer", "Ebene", "layer", None, (("cut",), cut_pref))]
             info = ("Die Fläche biegt sich um eine Achse parallel zu den Schlitzen. Kleinerer Reihenabstand "
@@ -1767,7 +1781,8 @@ class MainWindow(QMainWindow):
         v = dlg.values()
         try:
             if kind == "hinge":
-                res = pt.living_hinge(region, v["slit"], v["bridge"], v["spacing"], v["margin"], v["angle"], v["style"])
+                res = pt.living_hinge(region, v["slit"], v["bridge"], v["spacing"], v["margin"], v["angle"], v["style"],
+                                      v["relief"])
             elif kind == "holes":
                 res = pt.hole_pattern(region, v["shape"], v["size"], v["web"], v["layout"], v["margin"],
                                       v["slot_len"], v["angle"])
@@ -1785,7 +1800,7 @@ class MainWindow(QMainWindow):
         self.statusBar().showMessage(f"{title}: {len(res)} Konturen erzeugt.", 6000)
 
     def finger_joint_tool(self):
-        from ..core.joints import finger_joint, sides
+        from ..core.joints import finger_holes, finger_joint, sides
         title = "Fingerzinken an Kante"
         items = self._vector_selection()
         if len(items) != 2:
@@ -1803,17 +1818,24 @@ class MainWindow(QMainWindow):
         who = {str(k): f"{it.name} ({i18n_tr(where[pos[k]])})" for k, it in enumerate(items)}
         fields = [("kind", "Art", "c", "tabs",
                    {"tabs": "Ineinandergreifend: ein Teil mit Zinken, das andere mit Aussparungen",
-                    "corner": "Eckverbindung: beide Teile mit versetzten Aussparungen, Außenmaße bleiben"}),
+                    "corner": "Eckverbindung: beide Teile mit versetzten Aussparungen, Außenmaße bleiben",
+                    "surface": "Kante an Fläche: Zinken am einen Teil, passende Löcher in der Fläche des anderen"}),
                   ("fingers_on", "Zinken an", "c", "0", who),
                   ("thickness", "Materialstärke", "f", 3.0, (0.5, 50, 2, 0.1, " mm")),
                   ("finger", "Zinkenbreite", "f", 10.0, (1, 200, 1, 1, " mm")),
                   ("dogbone", "Dogbone-Durchmesser (0 = aus)", "f", 1.0, (0, 20, 2, 0.1, " mm")),
+                  ("inset", "Kante an Fläche: Abstand der Löcher von der Kante", "f", 3.0, (0.5, 2000, 1, 1, " mm")),
+                  ("length", "Kante an Fläche: Zinkenlänge (0 = Materialstärke)", "f", 0.0, (0, 50, 2, 0.5, " mm")),
+                  ("clearance", "Kante an Fläche: Spiel in den Löchern", "f", 0.1, (0, 2, 2, 0.05, " mm")),
                   ("tol", "Toleranz für „berühren“", "f", 0.5, (0.01, 5, 2, 0.1, " mm")),
                   ("all", "Alle gemeinsamen Kanten (sonst nur die längste)", "b", False, None)]
         info = ("Ineinandergreifend: Das gewählte Teil bekommt Zinken, die um die Materialstärke über die Kante "
                 "hinausragen, das andere genau passende Aussparungen – so wie die Teile liegen, füllen die Zinken "
                 "die Aussparungen lückenlos. Eckverbindung: wie beim Box-Generator, beide Teile behalten ihr "
-                "Außenmaß. Kurven der Teile werden in feine Linienzüge umgewandelt.")
+                "Außenmaß. Kante an Fläche (T-Verbindung, z. B. Zwischenwand oder Regalboden): das gewählte Teil "
+                "bekommt Zinken, das andere keine Zinken, sondern passende Löcher in der Fläche, im eingestellten "
+                "Abstand von seiner Kante; das Teil mit den Zinken wird danach etwas weggeschoben. Kurven der Teile "
+                "werden in feine Linienzüge umgewandelt.")
         dlg = ParamDialog(title, fields, self.project, info, self)
         if dlg.exec() != ParamDialog.DialogCode.Accepted:
             return
@@ -1824,6 +1846,24 @@ class MainWindow(QMainWindow):
         wa, wb = worlds[order[0]], worlds[order[1]]
         ia = [i for i, (p, _) in enumerate(wa) if p.closed]
         ib = [i for i, (p, _) in enumerate(wb) if p.closed]
+        if v["kind"] == "surface":
+            try:
+                ra, rb, n, shift = finger_holes([wa[i][0].pts for i in ia], [wb[i][0].pts for i in ib],
+                                                v["thickness"], v["finger"], v["inset"], v["clearance"], 3.0,
+                                                v["dogbone"], v["tol"], v["length"])
+            except ValueError as e:
+                QMessageBox.information(self, title, str(e))
+                return
+            self._checkpoint(title)
+            moved = [(p.transformed(g.translate(float(shift[0]), float(shift[1]))), lid) for p, lid in wa]
+            for k, i in enumerate(ia):
+                moved[i] = (g.Polyline(ra[k], True), wa[i][1])
+            lid_b = wb[ib[0]][1] if ib else next(iter(b.layer_ids()))
+            new_b = list(wb) + [(g.Polyline(r, True), lid_b) for r in rb[len(ib):]]
+            self.canvas.select_only([self._replace_item(a, moved).id, self._replace_item(b, new_b).id])
+            self.statusBar().showMessage(f"Fingerzinken Kante an Fläche: {n} Löcher in {b.name}; {a.name} wurde "
+                                         f"um {float(np.hypot(*shift)):.1f} mm weggeschoben.", 8000)
+            return
         try:
             ra, rb, n = finger_joint([wa[i][0].pts for i in ia], [wb[i][0].pts for i in ib], v["thickness"],
                                      v["finger"], v["kind"], v["dogbone"], v["tol"], v["all"])
@@ -2558,7 +2598,9 @@ class MainWindow(QMainWindow):
         lines = resume_lines(conn.last_job, n - 1, self.profile, z_now)
         if QMessageBox.question(self, "Fortsetzen", f"Ab Zeile {n} fortsetzen ({total - n + 1} Zeilen)?\n"
                                 "Werkstück darf nicht verschoben worden sein!") == QMessageBox.StandardButton.Yes:
-            self.machine.run_job(lines)
+            self._track_burn(lines, getattr(self, "_burn_offset", (0.0, 0.0)))
+            if not self.machine.run_job(lines):
+                self._burn = None
 
     def _toggle_rotary(self):
         self.profile.rotary = self.a_rotary.isChecked()
@@ -2686,7 +2728,8 @@ class MainWindow(QMainWindow):
                   ("slit", "Schlitzlänge", "f", 20.0, (2, 500, 1, 1, " mm")),
                   ("bridge", "Steg zwischen Schlitzen", "f", 3.0, (0.5, 50, 1, 0.5, " mm")),
                   ("spacing", "Abstand der Reihen", "f", 1.5, (0.3, 20, 2, 0.1, " mm")),
-                  ("margin", "Abstand zum Rand", "f", 3.0, (0, 100, 1, 0.5, " mm"))]
+                  ("margin", "Abstand zum Rand", "f", 3.0, (0, 100, 1, 0.5, " mm")),
+                  ("relief", "Stress Relief an den Schlitzenden (Ø, 0 = aus)", "f", 0.0, (0, 10, 2, 0.1, " mm"))]
         info = (f"„{b.name}“ wird so gedreht und verschoben, dass seine Kante der Kante von „{a.name}“ im Abstand der "
                 "Biegelänge gegenüberliegt. Beide werden mit der Biegezone zu einem Teil verbunden; die Biegezone "
                 "bekommt das Schnittmuster. Biegelänge = Winkel × (Radius + halbe Materialstärke), z. B. 90° bei "
@@ -2700,7 +2743,7 @@ class MainWindow(QMainWindow):
             m, merged, slits, L, width = pt.bend_between(
                 [p for p, _ in wa if p.closed], [p for p in b.world_paths() if p.closed], moving, target,
                 v["radius"], v["angle"], v["thickness"], v["slit"], v["bridge"], v["spacing"], v["margin"],
-                v["style"])
+                v["style"], v["relief"])
         except ValueError as e:
             QMessageBox.information(self, title, str(e))
             return
@@ -2718,7 +2761,7 @@ class MainWindow(QMainWindow):
         self.layers.set_project(self.project)
         self.canvas.select_only([n.id])
         self.statusBar().showMessage(f"Biegezone {L:.1f} mm lang ({v['angle']:g}° bei {v['radius']:g} mm Radius), "
-                                     f"{width:.1f} mm breit, {len(slits)} Schlitze.", 10000)
+                                     f"{width:.1f} mm breit, {sum(not s.closed for s in slits)} Schlitze.", 10000)
 
     # ------------------------------------------------------------ Zeichnen / Knoten
     def _on_tool_changed(self, tool):
@@ -3105,6 +3148,58 @@ class MainWindow(QMainWindow):
             dlg.apply(self.profile)
             storage.save_machine(self.profile)
 
+    # ------------------------------------------------------------ Gelaserte Bereiche
+    def _track_burn(self, lines, offset=(0.0, 0.0)):
+        """Vor dem Senden: Bewegungen des Auftrags merken, um die gelaserten Stellen mitzuzeichnen."""
+        from ..core.burnmark import BurnTracker
+        self._burn_offset = tuple(offset)
+        try:
+            self._burn = BurnTracker(lines, offset, self.profile.y_scale)
+        except Exception:
+            self._burn = None
+
+    def _burn_apply(self, res):
+        if self._burn is None:
+            return
+        new, cur = res
+        mv = self._burn.moves
+        if new:
+            self.canvas.add_burned(mv[new, 1:5])
+        if cur is not None and mv[cur[0], 5] > 0:
+            x0, y0, x1, y1 = mv[cur[0], 1:5]
+            t = cur[1]
+            self.canvas.set_burn_current((x0, y0, x0 + (x1 - x0) * t, y0 + (y1 - y0) * t))
+        else:
+            self.canvas.set_burn_current(None)
+
+    def _burn_progress(self, done, total):
+        if self._burn is not None:
+            self._burn_apply(self._burn.update(acked=done))
+
+    def _burn_status(self, st: dict):
+        if self._burn is None:
+            return
+        pos = st.get("WPos") or st.get("MPos")
+        if pos:
+            self._burn_apply(self._burn.update(pos=pos[:2]))
+
+    def _burn_ended(self, state):
+        if self._burn is None:
+            return
+        if state == "done":
+            new = self._burn.finish()
+            if new:
+                self.canvas.add_burned(self._burn.moves[new, 1:5])
+        self.canvas.set_burn_current(None)
+        self._burn = None
+
+    def _toggle_burned(self):
+        self.canvas.set_burn_visible(self.a_burned.isChecked())
+
+    def clear_burned(self):
+        self.canvas.clear_burned()
+        self.statusBar().showMessage("Markierung der gelaserten Bereiche gelöscht.", 4000)
+
     def _on_job_ended(self, state):
         was = self.__dict__.pop("_var_job", False)
         if was and state == "done":
@@ -3350,7 +3445,9 @@ class MainWindow(QMainWindow):
         m._log(f"-- Auftrag über die Weboberfläche gestartet (ca. {fmt_time(res.time_s)}).")
         self._var_job = True
         self._prepare_job_log("Auftrag", res, "Weboberfläche")
-        m.run_job(res.lines)
+        self._track_burn(res.lines, offset)
+        if not m.run_job(res.lines):
+            self._burn = None
 
     def _live_bg_toggled(self, on):
         if on and len(self.profile.camera_h) != 9:

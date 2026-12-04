@@ -265,6 +265,10 @@ class LaserCanvas(QGraphicsView):
         self.bed_w, self.bed_h = 400.0, 400.0
         self.snap_enabled = False
         self.nudge_steps = (0.1, 1.0, 10.0)   # Pfeiltasten: Strg / ohne / Shift (mm)
+        self._burn_count: dict = {}                  # gelaserte Abschnitte -> wie oft
+        self._burn_levels: list[list] = [[] for _ in self.BURN_COLORS]
+        self._burn_cur = None
+        self.burn_visible = True
         self.node_snap = True          # beim Ziehen gegriffenen Knoten an Knoten anderer Teile fangen
         self._grab = None              # laufendes Ziehen mit Knotenfang
         self.snap_step = 1.0
@@ -556,6 +560,74 @@ class LaserCanvas(QGraphicsView):
         nx = round((cx + offx) / st) * st - offx
         ny = round((cy + offy) / st) * st - offy
         return QPointF(nx, -ny)
+
+    # ------------------------------------------------------------ Gelaserte Bereiche
+    from ..core.burnmark import BURN_COLORS
+
+    def add_burned(self, segs):
+        """Fertig gelaserte Abschnitte (k, 4) eintragen. Jede Stelle wird gezählt; die Farbe zeigt, zum
+        wievielten Mal sie gelasert wurde (1., 2., 3., ab 4.)."""
+        from ..core.burnmark import seg_key
+        touched = set()
+        for x0, y0, x1, y1 in segs:
+            k = seg_key(x0, y0, x1, y1)
+            n = self._burn_count.get(k, 0) + 1
+            self._burn_count[k] = n
+            lvl = min(n, len(self.BURN_COLORS)) - 1
+            chunks = self._burn_levels[lvl]
+            if not chunks or chunks[-1][2] >= 2000:            # große Pfade in Stücke teilen (schneller)
+                pp = QPainterPath()
+                it = QGraphicsPathItem()
+                it.setPen(_cosmetic(QColor(*self.BURN_COLORS[lvl]), 3))
+                it.setZValue(15 + lvl * 0.1)
+                it.setVisible(self.burn_visible)
+                self.scene_.addItem(it)
+                chunks.append([it, pp, 0])
+            ch = chunks[-1]
+            ch[1].moveTo(x0, -y0)
+            ch[1].lineTo(x1, -y1)
+            ch[2] += 1
+            touched.add(id(ch))
+        for chunks in self._burn_levels:
+            for ch in chunks:
+                if id(ch) in touched:
+                    ch[0].setPath(ch[1])
+
+    def set_burn_current(self, seg):
+        """Gerade gelaserter Abschnitt (x0, y0, x1, y1) bis zur Kopfposition, oder None."""
+        if seg is None:
+            if self._burn_cur is not None:
+                self._burn_cur.setVisible(False)
+            return
+        if self._burn_cur is None:
+            self._burn_cur = QGraphicsPathItem()
+            self._burn_cur.setPen(_cosmetic(QColor(*self.BURN_COLORS[0]), 3))
+            self._burn_cur.setZValue(15.5)
+            self.scene_.addItem(self._burn_cur)
+        pp = QPainterPath()
+        pp.moveTo(seg[0], -seg[1])
+        pp.lineTo(seg[2], -seg[3])
+        self._burn_cur.setPath(pp)
+        self._burn_cur.setVisible(self.burn_visible)
+
+    def clear_burned(self):
+        for chunks in self._burn_levels:
+            for it, _, _ in chunks:
+                self.scene_.removeItem(it)
+        self._burn_levels = [[] for _ in self.BURN_COLORS]
+        self._burn_count = {}
+        self.set_burn_current(None)
+
+    def set_burn_visible(self, on: bool):
+        self.burn_visible = on
+        for chunks in self._burn_levels:
+            for it, _, _ in chunks:
+                it.setVisible(on)
+        if self._burn_cur is not None and not on:
+            self._burn_cur.setVisible(False)
+
+    def burned_count(self) -> int:
+        return len(self._burn_count)
 
     # ------------------------------------------------------------ Werkzeugweg
     def clear_toolpath(self):
