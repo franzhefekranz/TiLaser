@@ -1568,8 +1568,9 @@
  "Gelaserte Bereiche markieren": "Mark lasered areas",
  "Markierung gelaserter Bereiche löschen": "Clear marking of lasered areas",
  "Markierung der gelaserten Bereiche gelöscht.": "Marking of lasered areas cleared.",
- "Zeigt während und nach dem Lasern, was schon gelasert wurde – Farbe je nach Anzahl: orange 1×, rot 2×, lila 3×, blau 4× und öfter": "Shows during and after lasering what has already been lasered – color by count: orange 1×, red 2×, purple 3×, blue 4× and more",
  "1× gelasert": "lasered 1×",
  "2× gelasert": "lasered 2×",
- "gerade in Arbeit": "in progress"
+ "gerade in Arbeit": "in progress",
+ "Zeigt während und nach dem Lasern als durchsichtigen Streifen, was schon gelasert wurde – Farbe je nach Anzahl: grün 1×, blau 2×, magenta 3×, orange 4× und öfter": "Shows during and after lasering, as a transparent stripe, what has already been lasered – color by count: green 1×, blue 2×, magenta 3×, orange 4× and more",
+ "3× gelasert": "lasered 3×"
 }

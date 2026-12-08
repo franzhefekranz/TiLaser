@@ -388,8 +388,8 @@ class MainWindow(QMainWindow):
         for a in (self.a_fit, self.a_preview, self.a_show_gcode):
             v.addAction(a)
         self.a_burned = self._act("Gelaserte Bereiche markieren", self._toggle_burned, None,
-                                  "Zeigt während und nach dem Lasern, was schon gelasert wurde – Farbe je nach "
-                                  "Anzahl: orange 1×, rot 2×, lila 3×, blau 4× und öfter")
+                                  "Zeigt während und nach dem Lasern als durchsichtigen Streifen, was schon gelasert "
+                                  "wurde – Farbe je nach Anzahl: grün 1×, blau 2×, magenta 3×, orange 4× und öfter")
         self.a_burned.setCheckable(True)
         self.a_burned.setChecked(True)
         v.addAction(self.a_burned)
@@ -603,7 +603,9 @@ class MainWindow(QMainWindow):
         self.setWindowTitle(f"TiLaser – {name} – {self.profile.name} ({self.profile.dialect})")
 
     def _set_project(self, project: Project):
+        """Neues bzw. anderes Projekt: auch die Markierung der gelaserten Bereiche gehört zum alten."""
         self.project = project
+        self.canvas.clear_burned()                    # ein laufender Auftrag zeichnet danach weiter mit
         self.canvas.set_project(project)
         self.layers.set_project(project)
         self.objects.set_project(project)

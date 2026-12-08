@@ -1308,14 +1308,15 @@ daneben wählbar.
 ### Gelaserte Bereiche
 
 Während ein Auftrag läuft, zeichnet TiLaser auf der Arbeitsfläche mit, **was schon gelasert ist** – als
-breite, halb durchsichtige Linie über den Objekten. Die **Farbe zeigt, wie oft** eine Stelle gelasert wurde:
+breiter, **durchsichtiger Streifen über der Zeichnung**, die darunter sichtbar bleibt. Die **Farbe zeigt, wie
+oft** eine Stelle gelasert wurde:
 
 | Farbe | Gelasert |
 |---|---|
-| Orange | 1× |
-| Rot | 2× |
-| Lila | 3× |
-| Blau | 4× und öfter |
+| Grün | 1× |
+| Blau | 2× |
+| Magenta | 3× |
+| Orange | 4× und öfter |
 
 So sieht man bei **mehreren Durchgängen** (Ebene mit 2× oder 3×), wie weit der Laser ist, und nach einem
 **erneuten Start** desselben Auftrags (z. B. weil er nicht ganz durchgeschnitten hat), welche Stellen schon
@@ -1327,11 +1328,11 @@ zweimal dran waren. Auch ein mit *Fortsetzen* weitergeführter Auftrag wird mitg
 - Der Auftragsversatz (*Ursprung: Aktuelle Position*) wird herausgerechnet – die Markierung liegt immer auf
   den Objekten.
 - *Ansicht → Gelaserte Bereiche markieren* blendet die Markierung aus oder ein (Standard: an).
-  *Ansicht → Markierung gelaserter Bereiche löschen* fängt neu an, z. B. bei neuem Material. Die Markierung
-  bleibt auch beim Öffnen eines anderen Projekts stehen, sie gehört zum Bett, nicht zum Projekt.
+  *Ansicht → Markierung gelaserter Bereiche löschen* fängt neu an, z. B. bei neuem Material. Bei *Neu* und
+  beim Öffnen eines Projekts wird die Markierung ebenfalls gelöscht.
 - Bei einem Abbruch bleibt markiert, was bis dahin gelasert war.
 
-![Gelaserte Bereiche: einmal (orange), zweimal (rot), gerade in Arbeit](screenshots/gelasert.png)
+![Gelaserte Bereiche: einmal (grün), zweimal (blau), gerade in Arbeit](screenshots/gelasert.png)
 
 ---
 

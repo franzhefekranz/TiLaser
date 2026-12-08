@@ -160,31 +160,42 @@ def surface_joint_example():
 
 
 def burned_example():
-    """Gelaserte Bereiche: zwei Teile, eins einmal (orange), eins zweimal (rot), ein drittes in Arbeit."""
+    """Gelaserte Bereiche: durchsichtige Streifen über der Zeichnung – 1×, 2×, 3× gelasert und ein Teil in Arbeit."""
     from tilaser.core.burnmark import BURN_COLORS
-    cols = [tuple(c[:3]) for c in BURN_COLORS]
-    im = Image.new("RGBA", (900, 330), (255, 255, 255, 255))
+    im = Image.new("RGBA", (1120, 330), (255, 255, 255, 255))
     ov = Image.new("RGBA", im.size, (0, 0, 0, 0))
     d, do = ImageDraw.Draw(im), ImageDraw.Draw(ov)
-    alpha = [c[3] for c in BURN_COLORS]
 
     def rr(x, y, w, h):
         return [(x, y), (x + w, y), (x + w, y + h), (x, y + h), (x, y)]
-    parts = [rr(40, 50, 220, 160), rr(320, 50, 220, 160), rr(600, 50, 220, 160)]
-    holes = [rr(110, 100, 80, 60), rr(390, 100, 80, 60), rr(670, 100, 80, 60)]
+    xs = (40, 310, 580, 850)
+    parts = [rr(x, 50, 220, 160) for x in xs]
+    holes = [rr(x + 70, 100, 80, 60) for x in xs]
     for p in parts + holes:
         d.line(p, fill=TEXT, width=2)
-    for p in (parts[0], holes[0]):                                  # 1× fertig
-        do.line(p, fill=cols[0] + (alpha[0],), width=9, joint="curve")
-    for p in (parts[1], holes[1]):                                  # 2× fertig
-        do.line(p, fill=cols[1] + (alpha[1],), width=9, joint="curve")
-    do.line(holes[2], fill=cols[0] + (alpha[0],), width=9, joint="curve")       # drittes Teil: Loch fertig,
-    do.line(parts[2][:2] + [(820, 150)], fill=cols[0] + (alpha[0],), width=9, joint="curve")  # Außenkontur halb
-    do.ellipse((812, 142, 828, 158), outline=(220, 0, 0, 255), width=3)
+
+    def stripe(p, lvl):                                             # Streifen mittig auf der Linie, runde Enden
+        for (x0, y0), (x1, y1) in zip(p, p[1:]):
+            dx, dy = x1 - x0, y1 - y0
+            L = max(1e-9, (dx * dx + dy * dy) ** 0.5)
+            nx, ny = -dy / L * 7, dx / L * 7
+            do.polygon([(x0 + nx, y0 + ny), (x1 + nx, y1 + ny), (x1 - nx, y1 - ny), (x0 - nx, y0 - ny)],
+                       fill=BURN_COLORS[lvl][:3] + (255,))
+        for x, y in p:
+            do.ellipse((x - 7, y - 7, x + 7, y + 7), fill=BURN_COLORS[lvl][:3] + (255,))
+
+    for k in range(3):                                              # 1×, 2×, 3× fertig
+        stripe(parts[k], k)
+        stripe(holes[k], k)
+    stripe(holes[3], 0)                                             # viertes Teil: Loch fertig, Außenkontur halb
+    stripe(parts[3][:2] + [(1070, 150)], 0)
+    a = ov.getchannel("A").point(lambda v: 115 if v else 0)       # gleichmäßig durchsichtig wie in TiLaser
+    ov.putalpha(a)
     im = Image.alpha_composite(im, ov).convert("RGB")
     d = ImageDraw.Draw(im)
-    for x, txt in ((150, "1× gelasert"), (430, "2× gelasert"), (710, "gerade in Arbeit")):
-        d.text((x, 270), _t(txt), fill=TEXT, font=_font(18), anchor="mm")
+    d.ellipse((1062, 142, 1078, 158), outline=(220, 0, 0), width=3)
+    for x, txt in zip(xs, ("1× gelasert", "2× gelasert", "3× gelasert", "gerade in Arbeit")):
+        d.text((x + 110, 270), _t(txt), fill=TEXT, font=_font(18), anchor="mm")
     im.save(os.path.join(OUT, "gelasert.png"), optimize=True)
 
 

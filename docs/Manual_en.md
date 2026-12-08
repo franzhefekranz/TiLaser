@@ -1286,14 +1286,15 @@ paths already lasered appear bold. The playback speed (1× to 500×) can be chos
 ### Lasered areas
 
 While a job is running, TiLaser marks on the work area **what has already been lasered** – as a wide,
-semi-transparent line over the objects. The **color shows how often** a spot has been lasered:
+**transparent stripe over the drawing**, which stays visible underneath. The **color shows how often** a spot
+has been lasered:
 
 | Color | Lasered |
 |---|---|
-| Orange | 1× |
-| Red | 2× |
-| Purple | 3× |
-| Blue | 4× and more |
+| Green | 1× |
+| Blue | 2× |
+| Magenta | 3× |
+| Orange | 4× and more |
 
 This shows how far the laser is with **several passes** (layer with 2× or 3×), and after **starting the same
 job again** (e.g. because it did not cut all the way through) which spots have already been done twice. A job
@@ -1304,11 +1305,10 @@ continued with *Resume* is counted as well.
   little delay; at the end of the job everything is marked.
 - The job offset (*Origin: current position*) is taken into account – the marking always lies on the objects.
 - *View → Mark lasered areas* hides or shows the marking (default: on). *View → Clear marking of lasered
-  areas* starts over, e.g. with new material. The marking stays when you open another project – it belongs to
-  the bed, not to the project.
+  areas* starts over, e.g. with new material. *New* and opening a project also clear the marking.
 - If a job is stopped, what was lasered until then stays marked.
 
-![Lasered areas: once (orange), twice (red), in progress](screenshots/en/gelasert.png)
+![Lasered areas: once (green), twice (blue), in progress](screenshots/en/gelasert.png)
 
 ---
 

@@ -562,7 +562,14 @@ class LaserCanvas(QGraphicsView):
         return QPointF(nx, -ny)
 
     # ------------------------------------------------------------ Gelaserte Bereiche
-    from ..core.burnmark import BURN_COLORS
+    from ..core.burnmark import BURN_COLORS, BURN_WIDTH_PX
+
+    def _burn_pen(self, lvl: int) -> QPen:
+        """Transparenter Streifen über der Zeichnung (fest in Bildschirmpixeln, runde Enden und Ecken)."""
+        pen = _cosmetic(QColor(*self.BURN_COLORS[lvl]), self.BURN_WIDTH_PX)
+        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+        pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+        return pen
 
     def add_burned(self, segs):
         """Fertig gelaserte Abschnitte (k, 4) eintragen. Jede Stelle wird gezählt; die Farbe zeigt, zum
@@ -578,7 +585,7 @@ class LaserCanvas(QGraphicsView):
             if not chunks or chunks[-1][2] >= 2000:            # große Pfade in Stücke teilen (schneller)
                 pp = QPainterPath()
                 it = QGraphicsPathItem()
-                it.setPen(_cosmetic(QColor(*self.BURN_COLORS[lvl]), 3))
+                it.setPen(self._burn_pen(lvl))
                 it.setZValue(15 + lvl * 0.1)
                 it.setVisible(self.burn_visible)
                 self.scene_.addItem(it)
@@ -601,7 +608,7 @@ class LaserCanvas(QGraphicsView):
             return
         if self._burn_cur is None:
             self._burn_cur = QGraphicsPathItem()
-            self._burn_cur.setPen(_cosmetic(QColor(*self.BURN_COLORS[0]), 3))
+            self._burn_cur.setPen(self._burn_pen(0))
             self._burn_cur.setZValue(15.5)
             self.scene_.addItem(self._burn_cur)
         pp = QPainterPath()

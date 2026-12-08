@@ -15,8 +15,11 @@ import numpy as np
 
 from .sender import clean_line
 
-# Farben (RGBA) der Markierung: 1., 2., 3., ab 4. Mal gelasert
-BURN_COLORS = ((255, 152, 0, 170), (229, 57, 53, 180), (142, 36, 170, 190), (30, 58, 138, 200))
+# Farben (RGBA) der Markierung: 1., 2., 3., ab 4. Mal gelasert – deutlich verschiedene Farbtöne (grün, blau,
+# magenta, orange), halb durchsichtig, damit die Zeichnung darunter sichtbar bleibt
+BURN_COLORS = ((46, 175, 60, 110), (30, 110, 235, 115), (220, 20, 140, 115), (255, 140, 0, 125))
+BURN_NAMES = ("grün", "blau", "magenta", "orange")
+BURN_WIDTH_PX = 10         # Breite des Streifens auf dem Bildschirm
 
 _WORD = re.compile(r"([A-Z])\s*([-+]?(?:\d+\.?\d*|\.\d+))")
 
