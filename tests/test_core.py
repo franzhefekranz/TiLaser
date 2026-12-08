@@ -2580,9 +2580,17 @@ def test_burn_tracking():
     # ohne Positionsmeldungen (z. B. Marlin): mit Verzögerung über die bestätigten Zeilen
     many = ["G21", "G90", "M3 S500"] + [f"G1 X{i} Y0 F600" for i in range(1, 60)] + ["M5"]
     t2 = BurnTracker(many)
+    for _ in range(BurnTracker.BLIND):                                         # erst abwarten, ob Positionen kommen
+        assert t2.update(acked=40)[0] == []
     new, _ = t2.update(acked=40)
     assert len(new) == 40 - BurnTracker.LAG - 4           # erste Bewegung ab Zeile 4 (vorher keine Position)
     assert len(t2.finish()) == (40 - 4) - len(new)                # fertig: alles Bestätigte
+    # großer Puffer (z. B. ESP32): viele Zeilen bestätigt, Kopf noch am Anfang -> nichts vorausmarkieren
+    raster = ["G21", "G90", "G0 X0 Y0", "M3 S300"] + [f"G1 X{(i + 1) * 0.5:.1f} Y0 F3000" for i in range(200)]
+    t3 = BurnTracker(raster)
+    t3.update(acked=len(raster))
+    new, cur = t3.update(pos=(2.25, 0.0))
+    assert new == [0, 1, 2, 3] and cur[0] == 4                                  # genau bis zum Kopf
     # zweiter Durchgang über dieselbe Kontur: gleiche Stelle -> gleicher Schlüssel, egal in welcher Richtung
     assert seg_key(0, 0, 10, 0) == seg_key(10, 0, 0, 0.001)
 
