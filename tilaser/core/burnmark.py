@@ -92,7 +92,12 @@ class BurnTracker:
     Abschnitt als (Index, Anteil 0…1) oder None."""
 
     LAG = 24            # ohne Positionsmeldung: so viele bestätigte Zeilen gelten noch als im Puffer
-    BUFFER = 48         # mehr Zeilen kann die Steuerung nicht im Voraus angenommen haben (Planer + Empfangspuffer)
+    BLIND = 10          # so viele Fortschrittsmeldungen ohne Position abwarten, bevor ohne Position markiert wird
+    # Mehr Zeilen kann keine Steuerung im Voraus angenommen haben (Planer bis ~128 Blöcke + Empfangspuffer).
+    # Bewusst großzügig: Steuerungen mit großem Planer (ESP32/FluidNC, grblHAL) puffern bei kurzen Rasterzeilen
+    # weit mehr als 48 Zeilen – ein knapper Wert ließ die Markierung dem Laser vorauslaufen. Maßgeblich ist die
+    # Kopfposition; diese Grenze greift nur, wenn sie länger keinen passenden Abschnitt findet.
+    BUFFER = 300
 
     def __init__(self, lines: list[str], offset=(0.0, 0.0), y_scale: float = 1.0, tol: float = 0.3):
         self.moves = job_moves(lines, offset, y_scale)
@@ -102,6 +107,7 @@ class BurnTracker:
         self.done = 0                     # alle Bewegungen davor sind ausgeführt
         self.acked = 0
         self.had_pos = False
+        self.blind = 0                    # Bestätigungen ohne jede Positionsmeldung bisher
 
     def _finish_upto(self, k: int) -> list[int]:
         k = min(k, len(self.moves))
@@ -110,6 +116,10 @@ class BurnTracker:
         new = [i for i in range(self.done, k) if self.moves[i, 5] > 0]
         self.done = k
         return new
+
+    def _count_blind(self) -> int:
+        self.blind += 1
+        return self.blind
 
     def _sent_end(self) -> int:
         """Erste Bewegung, deren Zeile noch nicht bestätigt ist."""
@@ -138,7 +148,10 @@ class BurnTracker:
                     new += self._finish_upto(k)
                     current = (k, t)
                     break
-        elif not self.had_pos:
+        elif not self.had_pos and acked is not None and self._count_blind() > self.BLIND:
+            # Steuerung meldet keine Position (z. B. Marlin während eines Auftrags): mit Abstand nachziehen.
+            # Erst nach einigen Meldungen – am Anfang füllt sich der Puffer schneller als die erste
+            # Positionsmeldung kommt, sonst liefe die Markierung dem Laser voraus.
             lag_end = int(np.searchsorted(self.moves[:, 0], self.acked - self.LAG, side="left")) if len(self.moves) else 0
             new = self._finish_upto(lag_end)
         return new, current
