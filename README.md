@@ -58,9 +58,12 @@ von Virenscannern beanstandet. Die Konfiguration steht in `packaging/tilaser.spe
 `packaging/windows/tilaser.iss`.
 
 **Neue Version veröffentlichen:** `__version__` in `tilaser/__init__.py` erhöhen, in `CHANGELOG.md` einen
-Abschnitt `## <Version>` schreiben, beides nach `main` bringen, dann `git tag v0.10.1 && git push origin v0.10.1`.
+Abschnitt `## <Version>` schreiben, beides nach `main` bringen, dann den Tag **auf den Versions-Commit** setzen
+und pushen, z. B. `git tag v0.10.2 <Commit "Version 0.10.2"> && git push origin v0.10.2`.
 Der Workflow `.github/workflows/build.yml` baut alle Pakete und legt ein GitHub-Release mit dem Text aus
-`CHANGELOG.md` an (Versionen 0.x als Vorabversion).
+`CHANGELOG.md` an (Versionen 0.x als Vorabversion). Nicht den letzten Commit von `main` taggen, wenn das der
+automatische „Dokumentation aktualisiert … [skip ci]“-Commit ist – wegen `[skip ci]` startet dann kein Build –,
+und das Release nicht über die GitHub-Oberfläche anlegen.
 
 ## Funktionen
 
