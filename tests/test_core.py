@@ -2594,6 +2594,26 @@ def test_burn_tracking():
     # zweiter Durchgang über dieselbe Kontur: gleiche Stelle -> gleicher Schlüssel, egal in welcher Richtung
     assert seg_key(0, 0, 10, 0) == seg_key(10, 0, 0, 0.001)
 
+
+def test_dialog_state_roundtrip():
+    import tempfile
+    from tilaser.core import storage
+    old = storage.UI_STATE_FILE
+    try:
+        storage.UI_STATE_FILE = os.path.join(tempfile.mkdtemp(), "dialogs.json")
+        assert storage.load_dialog_state("nesting") == {}                     # noch nichts gespeichert
+        storage.save_dialog_state("nesting", {"spacing": 0.5, "rotations": [0, 180]})
+        storage.save_dialog_state("andere", {"a": 1})
+        assert storage.load_dialog_state("nesting") == {"spacing": 0.5, "rotations": [0, 180]}
+        storage.save_dialog_state("nesting", {"spacing": 1.0})                  # nächste Änderung ersetzt
+        assert storage.load_dialog_state("nesting") == {"spacing": 1.0}
+        assert storage.load_dialog_state("andere") == {"a": 1}
+        with open(storage.UI_STATE_FILE, "w") as f:
+            f.write("kaputt")
+        assert storage.load_dialog_state("nesting") == {}                     # defekte Datei: Standardwerte
+    finally:
+        storage.UI_STATE_FILE = old
+
 if __name__ == "__main__":
     import inspect
     for name, fn in list(globals().items()):

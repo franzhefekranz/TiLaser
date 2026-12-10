@@ -6,6 +6,9 @@ the GitHub release.
 
 ## Unveröffentlicht
 
+- Nesting: Die Einstellungen bleiben erhalten – der Dialog zeigt die zuletzt bestätigten Werte, auch nach einem
+  Neustart, bis man sie wieder ändert.
+
 ## 0.10.1
 
 **Verbesserte Anzeige der gelaserten Bereiche (Beta).**

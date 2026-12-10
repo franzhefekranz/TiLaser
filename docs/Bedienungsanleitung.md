@@ -947,6 +947,11 @@ Sperrholzplatte.
 2. *Anordnen → Nesting* (Strg+Shift+N).
 3. Einstellungen wählen und mit OK starten.
 
+Die Einstellungen **bleiben erhalten**: Beim nächsten Nesting – auch nach einem Neustart von TiLaser – stehen
+die zuletzt mit OK bestätigten Werte im Dialog, bis man sie wieder ändert. Bei *Arbeitsbereich* und *Größtes
+ausgewähltes Objekt* werden die Maße der Grundfläche jeweils neu übernommen; *Größtes ausgewähltes Objekt*
+gibt es nur, wenn mehrere Teile ausgewählt sind, sonst gilt der Arbeitsbereich.
+
 ![Nesting-Dialog](screenshots/27_nesting_dialog.png)
 
 | Einstellung | Beschreibung |

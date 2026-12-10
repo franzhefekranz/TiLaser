@@ -930,6 +930,11 @@ This saves material, e.g. when cutting many enclosure parts from one plywood she
 2. *Arrange → Nesting* (Ctrl+Shift+N).
 3. Choose the settings and start with OK.
 
+The settings **are kept**: the next time you use Nesting – even after restarting TiLaser – the dialog shows the
+values last confirmed with OK until you change them again. With *Work area* and *Largest selected object* the
+size of the sheet is taken over anew each time; *Largest selected object* is only available when several parts
+are selected, otherwise the work area applies.
+
 ![Nesting dialog](screenshots/en/27_nesting_dialog.png)
 
 | Setting | Description |
