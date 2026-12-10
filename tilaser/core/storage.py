@@ -34,6 +34,7 @@ CONFIG_DIR = _config_dir()
 DEFAULT_PRESETS = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data", "presets.json")
 USER_PRESETS = os.path.join(CONFIG_DIR, "presets.json")
 MACHINE_FILE = os.path.join(CONFIG_DIR, "machine.json")
+UI_STATE_FILE = os.path.join(CONFIG_DIR, "dialogs.json")     # zuletzt verwendete Dialog-Einstellungen
 
 PRESET_FIELDS = ("mode", "power", "min_power", "speed", "passes", "interval", "angle", "crosshatch", "fill_union",
                  "dither", "threshold", "overscan", "bidirectional", "air", "kerf", "tabs", "tab_width",
@@ -113,6 +114,27 @@ def save_machine(prof: MachineProfile):
     _ensure_dir()
     with open(MACHINE_FILE, "w", encoding="utf-8") as f:
         json.dump(prof.to_dict(), f, indent=2, ensure_ascii=False)
+
+
+# ------------------------------------------------------------------ Dialog-Einstellungen
+def load_dialog_state(name: str) -> dict:
+    """Zuletzt bestätigte Einstellungen eines Dialogs (bleiben bis zur nächsten Änderung, auch nach Neustart)."""
+    data = _read_json(UI_STATE_FILE, {})
+    v = data.get(name) if isinstance(data, dict) else None
+    return dict(v) if isinstance(v, dict) else {}
+
+
+def save_dialog_state(name: str, values: dict):
+    data = _read_json(UI_STATE_FILE, {})
+    if not isinstance(data, dict):
+        data = {}
+    data[name] = values
+    try:
+        _ensure_dir()
+        with open(UI_STATE_FILE, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=2, ensure_ascii=False)
+    except OSError:
+        pass
 
 
 # ------------------------------------------------------------------ Projekt

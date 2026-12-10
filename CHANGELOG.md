@@ -6,12 +6,19 @@ the GitHub release.
 
 ## Unveröffentlicht
 
-- Gelaserte Bereiche: Die Markierung liegt jetzt als breiter, durchsichtiger Streifen über der Zeichnung; die
-  Farben unterscheiden sich deutlicher (grün 1×, blau 2×, magenta 3×, orange 4×+). Bei *Neu* und beim Öffnen
-  eines Projekts wird die Markierung gelöscht.
-- Gelaserte Bereiche: Die Markierung lief teilweise dem Laser voraus – zu Beginn eines Auftrags (bevor die erste
-  Positionsmeldung kam) und bei Steuerungen mit großem Puffer (z. B. ESP32). Sie folgt jetzt der gemeldeten
-  Kopfposition.
+- Nesting: Die Einstellungen bleiben erhalten – der Dialog zeigt die zuletzt bestätigten Werte, auch nach einem
+  Neustart, bis man sie wieder ändert.
+
+## 0.10.1
+
+**Verbesserte Anzeige der gelaserten Bereiche (Beta).**
+
+- **Behoben:** Die Markierung der gelaserten Bereiche lief teilweise dem Laser voraus – zu Beginn eines
+  Auftrags (bevor die erste Positionsmeldung kam) und bei Steuerungen mit großem Puffer (z. B. ESP32). Sie folgt
+  jetzt der gemeldeten Kopfposition.
+- Die Markierung liegt als breiter, durchsichtiger Streifen über der Zeichnung; die Farben unterscheiden sich
+  deutlicher (grün 1×, blau 2×, magenta 3×, orange 4×+).
+- Bei *Neu* und beim Öffnen eines Projekts wird die Markierung gelöscht.
 
 ## 0.10.0
 

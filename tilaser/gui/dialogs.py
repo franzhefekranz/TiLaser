@@ -725,8 +725,45 @@ class NestDialog(QDialog):
         _ok_cancel(self, lay)
         self.source.currentIndexChanged.connect(self._src)
         self.spacing.valueChanged.connect(lambda v: self.shared.setEnabled(v <= 0))
+        self._restore()
         self.shared.setEnabled(self.spacing.value() <= 0)
         self._src()
+        self.accepted.connect(self._remember)
+
+    STATE = "nesting"
+
+    def _restore(self):
+        """Zuletzt bestätigte Einstellungen wieder einsetzen (bleiben bis zur nächsten Änderung)."""
+        from ..core import storage
+        s = storage.load_dialog_state(self.STATE)
+        if not s:
+            return
+        i = self.source.findData(s.get("source"))
+        if i >= 0:                                   # „Größtes Objekt“ gibt es nur bei mehreren ausgewählten
+            self.source.setCurrentIndex(i)
+        for key, w in (("x", self.x), ("y", self.y), ("w", self.w), ("h", self.h), ("spacing", self.spacing),
+                       ("margin", self.margin)):
+            if isinstance(s.get(key), (int, float)):
+                w.setValue(float(s[key]))
+        rots = s.get("rotations")
+        for i in range(self.rot.count()):
+            if rots is not None and list(self.rot.itemData(i)) == list(rots):
+                self.rot.setCurrentIndex(i)
+        if isinstance(s.get("copies"), int):
+            self.copies.setValue(s["copies"])
+        for key, w in (("holes", self.holes), ("shared", self.shared), ("thorough", self.thorough),
+                       ("frame", self.frame)):
+            if isinstance(s.get(key), bool):
+                w.setChecked(s[key])
+
+    def _remember(self):
+        from ..core import storage
+        storage.save_dialog_state(self.STATE, {
+            "source": self.source.currentData(), "x": self.x.value(), "y": self.y.value(), "w": self.w.value(),
+            "h": self.h.value(), "spacing": self.spacing.value(), "margin": self.margin.value(),
+            "rotations": list(self.rot.currentData()), "copies": self.copies.value(),
+            "holes": self.holes.isChecked(), "shared": self.shared.isChecked(),
+            "thorough": self.thorough.isChecked(), "frame": self.frame.isChecked()})
 
     def _src(self):
         src = self.source.currentData()
