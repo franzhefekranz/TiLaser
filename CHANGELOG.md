@@ -6,8 +6,16 @@ the GitHub release.
 
 ## Unveröffentlicht
 
+## 0.10.2
+
+**Nesting merkt sich die Einstellungen (Beta).** Enthält auch die Änderungen von 0.10.1, für die es keine
+Installationspakete gab.
+
 - Nesting: Die Einstellungen bleiben erhalten – der Dialog zeigt die zuletzt bestätigten Werte, auch nach einem
   Neustart, bis man sie wieder ändert.
+- Aus 0.10.1: Die Markierung der gelaserten Bereiche läuft dem Laser nicht mehr voraus, liegt als durchsichtiger
+  Streifen über der Zeichnung, hat deutlichere Farben (grün 1×, blau 2×, magenta 3×, orange 4×+) und wird bei
+  *Neu* und beim Öffnen eines Projekts gelöscht.
 
 ## 0.10.1
 
