@@ -49,6 +49,16 @@ def _ensure_dir():
 DEFAULT_MACHINES = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data", "machines.json")
 
 
+def _json_default(o):
+    """numpy-Werte (np.bool_, np.int64, np.float32, Arrays) für JSON in Python-Typen umwandeln – sonst bricht
+    das Speichern mit „Object of type bool is not JSON serializable“ ab."""
+    if isinstance(o, np.generic):
+        return o.item()
+    if isinstance(o, np.ndarray):
+        return o.tolist()
+    raise TypeError(f"Object of type {type(o).__name__} is not JSON serializable")
+
+
 def _read_json(path, default):
     try:
         with open(path, encoding="utf-8") as f:
@@ -82,7 +92,7 @@ def save_presets(presets: list[dict]):
     hidden = sorted(n for n in defaults if n not in names)
     _ensure_dir()
     with open(USER_PRESETS, "w", encoding="utf-8") as f:
-        json.dump({"presets": own, "hidden": hidden}, f, indent=2, ensure_ascii=False)
+        json.dump({"presets": own, "hidden": hidden}, f, indent=2, ensure_ascii=False, default=_json_default)
 
 
 def load_machine_templates() -> list[dict]:
@@ -113,7 +123,7 @@ def load_machine() -> MachineProfile:
 def save_machine(prof: MachineProfile):
     _ensure_dir()
     with open(MACHINE_FILE, "w", encoding="utf-8") as f:
-        json.dump(prof.to_dict(), f, indent=2, ensure_ascii=False)
+        json.dump(prof.to_dict(), f, indent=2, ensure_ascii=False, default=_json_default)
 
 
 # ------------------------------------------------------------------ Dialog-Einstellungen
@@ -132,7 +142,7 @@ def save_dialog_state(name: str, values: dict):
     try:
         _ensure_dir()
         with open(UI_STATE_FILE, "w", encoding="utf-8") as f:
-            json.dump(data, f, indent=2, ensure_ascii=False)
+            json.dump(data, f, indent=2, ensure_ascii=False, default=_json_default)
     except OSError:
         pass
 
@@ -175,7 +185,7 @@ def save_project(project: Project, path: str):
                 d["paths"].append(pd)
         data["items"].append(d)
     with open(path, "w", encoding="utf-8") as f:
-        json.dump(data, f)
+        json.dump(data, f, default=_json_default)
 
 
 def load_project(path: str) -> Project:

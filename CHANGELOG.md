@@ -6,6 +6,9 @@ the GitHub release.
 
 ## Unveröffentlicht
 
+- Behoben: Speichern eines Projekts brach mit „Object of type bool is not JSON serializable“ ab, wenn darin
+  Teile aus Booleschen Operationen, dem Biegescharnier zwischen zwei Kanten oder aus Bildumrissen waren.
+
 ## 0.10.2
 
 **Nesting merkt sich die Einstellungen (Beta).** Enthält auch die Änderungen von 0.10.1, für die es keine
