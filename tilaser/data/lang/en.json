@@ -1572,5 +1572,6 @@
  "2× gelasert": "lasered 2×",
  "gerade in Arbeit": "in progress",
  "Zeigt während und nach dem Lasern als durchsichtigen Streifen, was schon gelasert wurde – Farbe je nach Anzahl: grün 1×, blau 2×, magenta 3×, orange 4× und öfter": "Shows during and after lasering, as a transparent stripe, what has already been lasered – color by count: green 1×, blue 2×, magenta 3×, orange 4× and more",
- "3× gelasert": "lasered 3×"
+ "3× gelasert": "lasered 3×",
+ "Object of type {0} is not JSON serializable": "Object of type {0} is not JSON serializable"
 }
