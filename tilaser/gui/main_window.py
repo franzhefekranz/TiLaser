@@ -3235,9 +3235,15 @@ class MainWindow(QMainWindow):
         self.tabs.setCurrentWidget(cp)
         self.raise_()
         self.activateWindow()
+        old = self.__dict__.get("_flame_box")
+        if old is not None:                           # noch offene Meldung ersetzen
+            old.blockSignals(True)
+            old.close()
+            self._flame_beep.stop()
         beep = QTimer(self)
         beep.setInterval(700)
         beep.timeout.connect(QApplication.beep)
+        self._flame_beep = beep
         if not test:
             QApplication.beep()
             beep.start()
@@ -3260,19 +3266,28 @@ class MainWindow(QMainWindow):
             b_stop = box.addButton("Auftrag stoppen", QMessageBox.ButtonRole.DestructiveRole)
         b_watch = box.addButton("Weiter beobachten", QMessageBox.ButtonRole.AcceptRole)
         b_off = box.addButton("Wächter für diesen Auftrag aus", QMessageBox.ButtonRole.RejectRole)
-        box.exec()
-        beep.stop()
-        clicked = box.clickedButton()
-        if b_stop is not None and clicked is b_stop:
-            self.machine.stop_job()
-        elif clicked is b_watch:
-            cp.rearm_flame()
-        elif clicked is b_off:
-            if test:
-                cp.btn_ftest.setChecked(False)
-            else:
-                cp._flame_stop()
-                self.machine._log("-- Flammenwächter für diesen Auftrag ausgeschaltet.")
+
+        def answered(clicked):
+            beep.stop()
+            self._flame_box = None
+            if b_stop is not None and clicked is b_stop:
+                self.machine.stop_job()
+            elif clicked is b_watch:
+                cp.rearm_flame()
+            elif clicked is b_off:
+                if test:
+                    cp.btn_ftest.setChecked(False)
+                else:
+                    cp._flame_stop()
+                    self.machine._log("-- Flammenwächter für diesen Auftrag ausgeschaltet.")
+        # nicht modal (kein exec): Live-Bild, Pause-/Stopp-Knopf und Maschinenmeldungen laufen weiter,
+        # während die Meldung offen ist
+        box.setEscapeButton(b_watch)                  # Fenster schließen/Esc = weiter beobachten (sicherer)
+        box.setWindowModality(Qt.WindowModality.NonModal)
+        box.buttonClicked.connect(answered)
+        box.finished.connect(lambda _r: beep.stop())
+        self._flame_box = box
+        box.show()
 
     # ------------------------------------------------------------ Sprache
     def _build_language_menu(self, parent_menu):

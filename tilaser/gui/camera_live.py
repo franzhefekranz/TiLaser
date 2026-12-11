@@ -756,7 +756,9 @@ class CameraPanel(QWidget):
             except OSError:
                 path = ""
             self.lbl_flame.setText("🔥 Flammenwächter hat ausgelöst!" + (f" Foto: {path}" if path else ""))
-            self.flameDetected.emit(path)
+            # Erst nach diesem Bild melden: Die Meldung zeigt ein Fenster – liefe das noch innerhalb der
+            # Bildverarbeitung der Kamera, bliebe das Live-Bild stehen.
+            QTimer.singleShot(0, lambda p=path: self.flameDetected.emit(p))
 
     def shutdown(self):
         if self.window_ is not None:
