@@ -6,6 +6,16 @@ the GitHub release.
 
 ## Unveröffentlicht
 
+## 0.10.3
+
+**Fehlerbehebung (Beta).**
+
+- Behoben: Speichern eines Projekts brach mit „Object of type bool is not JSON serializable“ ab, wenn darin
+  Teile aus Booleschen Operationen, dem Biegescharnier zwischen zwei Kanten oder aus Bildumrissen waren.
+- Behoben: Nachdem der Flammenwächter ausgelöst hatte, blieb das Live-Bild der Kamera stehen. Die Meldung ist
+  jetzt ein eigenes Fenster, das nicht blockiert – Live-Bild, Pause-/Stopp-Knopf und Maschinenmeldungen laufen
+  weiter, während sie offen ist. Schließen mit Esc oder ✕ heißt „Weiter beobachten“.
+
 ## 0.10.2
 
 **Nesting merkt sich die Einstellungen (Beta).** Enthält auch die Änderungen von 0.10.1, für die es keine

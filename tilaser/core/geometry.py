@@ -29,6 +29,7 @@ class BezPath:
         self.anchors = np.asarray(self.anchors, float).reshape(-1, 2)
         self.hin = np.asarray(self.hin, float).reshape(-1, 2)
         self.hout = np.asarray(self.hout, float).reshape(-1, 2)
+        self.closed = bool(self.closed)          # auch numpy-Wahrheitswerte -> echtes bool (JSON)
 
     @classmethod
     def from_points(cls, pts, closed=False) -> "BezPath":
@@ -111,6 +112,7 @@ class Polyline:
 
     def __post_init__(self):
         self.pts = np.asarray(self.pts, dtype=float).reshape(-1, 2)
+        self.closed = bool(self.closed)          # auch numpy-Wahrheitswerte -> echtes bool (JSON)
 
     @classmethod
     def from_bez(cls, bez: BezPath, tol=CURVE_TOL) -> "Polyline":

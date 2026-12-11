@@ -2614,6 +2614,32 @@ def test_dialog_state_roundtrip():
     finally:
         storage.UI_STATE_FILE = old
 
+
+def test_save_project_numpy_bools():
+    import json
+    import tempfile
+    from tilaser.core import storage
+    from tilaser.core.clip import boolean
+    from tilaser.core.model import Item, Project, VectorPath
+    a = g.Polyline(np.array([[0, 0], [10, 0], [10, 10], [0, 10]], float), True)
+    b = g.Polyline(np.array([[5, 5], [15, 5], [15, 15], [5, 15]], float), True)
+    out = boolean([a], [b], "union")
+    assert out and all(type(p.closed) is bool for p in out)                    # kein np.bool_ mehr
+    assert type(g.Polyline(np.zeros((2, 2)), np.bool_(True)).closed) is bool
+    pr = Project()
+    lay = pr.add_layer("S")
+    it = Item(id="I1", name="x", kind="vector")
+    it.paths = [VectorPath(p, lay.id) for p in out]
+    it.paths[0].poly.closed = np.bool_(True)                                    # alte Daten / andere Quelle
+    it.mirror_x = np.bool_(False)
+    it.x = np.float32(1.5)
+    pr.items.append(it)
+    path = os.path.join(tempfile.mkdtemp(), "t.tilaser")
+    storage.save_project(pr, path)                                              # früher: TypeError
+    data = json.load(open(path, encoding="utf-8"))
+    assert data["items"][0]["paths"][0]["closed"] is True and data["items"][0]["mirror_x"] is False
+    assert len(storage.load_project(path).items[0].paths) == len(out)
+
 if __name__ == "__main__":
     import inspect
     for name, fn in list(globals().items()):

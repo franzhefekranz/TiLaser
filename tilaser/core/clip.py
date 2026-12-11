@@ -179,7 +179,7 @@ def chain(pieces: list[np.ndarray], tol: float = 1e-6) -> list[g.Polyline]:
             used[j] = True
             path.append(pieces[j][1:] if end == 0 else pieces[j][::-1][1:])
         pts = np.vstack(path)
-        closed = len(pts) >= 4 and abs(pts[-1][0] - pts[0][0]) + abs(pts[-1][1] - pts[0][1]) <= 2 * q
+        closed = bool(len(pts) >= 4 and abs(pts[-1][0] - pts[0][0]) + abs(pts[-1][1] - pts[0][1]) <= 2 * q)
         if closed:
             pts = pts[:-1]
         if len(pts) >= 2:
