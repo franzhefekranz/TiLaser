@@ -6,6 +6,10 @@ the GitHub release.
 
 ## Unveröffentlicht
 
+## 0.10.3
+
+**Fehlerbehebung (Beta).**
+
 - Behoben: Speichern eines Projekts brach mit „Object of type bool is not JSON serializable“ ab, wenn darin
   Teile aus Booleschen Operationen, dem Biegescharnier zwischen zwei Kanten oder aus Bildumrissen waren.
 
