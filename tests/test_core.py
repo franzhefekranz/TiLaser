@@ -16,7 +16,7 @@ from tilaser.core import sender as snd
 from tilaser.core.dxf_import import import_dxf
 from tilaser.core.fill import hatch
 from tilaser.core.gcode import MachineProfile, frame_gcode, generate
-from tilaser.core.model import Project
+from tilaser.core.model import Item, Project, VectorPath
 from tilaser.core.storage import load_project, save_project
 from tilaser.core.svg_import import import_svg, parse_path_d
 from tilaser.core.text_import import default_font, text_to_polylines
@@ -2639,6 +2639,175 @@ def test_save_project_numpy_bools():
     data = json.load(open(path, encoding="utf-8"))
     assert data["items"][0]["paths"][0]["closed"] is True and data["items"][0]["mirror_x"] is False
     assert len(storage.load_project(path).items[0].paths) == len(out)
+
+
+def test_lead_in_overcut_corner():
+    from tilaser.core.leadin import corner_indices, cut_path, start_at_corner
+    sq = np.array([[0, 0], [10, 0], [10, 10], [0, 10]], float)
+    assert corner_indices(sq).tolist() == [0, 1, 2, 3]
+    circle = np.c_[np.cos(np.linspace(0, 2 * np.pi, 64, endpoint=False)), np.sin(np.linspace(0, 2 * np.pi, 64,
+                                                                                            endpoint=False))]
+    assert len(corner_indices(circle)) == 0 and np.allclose(start_at_corner(circle), circle)   # Kreis: bleibt
+    mid = np.array([[4, 0], [10, 0], [10, 10], [0, 10], [0, 0]], float)                       # Start auf der Kante
+    assert np.allclose(start_at_corner(mid)[0], [0, 0])                                         # nächste Ecke
+    # Anfahrweg außen (Teil) bzw. innen (Loch), Überschnitt 1 mm entlang der ersten Kante
+    run = cut_path(sq, lead_in=2, overcut=1)
+    assert np.allclose(run[0], [-np.sqrt(2), -np.sqrt(2)]) and np.allclose(run[1], [0, 0])
+    assert np.allclose(run[-1], [1, 0]) and np.allclose(run[-2], [0, 0])
+    assert np.allclose(cut_path(sq, lead_in=2, hole=True)[0], [np.sqrt(2), np.sqrt(2)])
+    assert np.allclose(cut_path(sq[[0, 3, 2, 1]], lead_in=2)[0], [-np.sqrt(2), -np.sqrt(2)])    # Umlaufsinn egal
+    assert np.allclose(cut_path(sq), np.vstack([sq, sq[:1]]))                                   # alles aus
+    # im G-Code: Ebene mit Anfahrweg/Überschnitt, Teil mit Loch
+    pr = Project()
+    lay = pr.add_layer("S", mode="cut")
+    lay.lead_in, lay.overcut, lay.corner_start = 1.0, 0.5, True
+    outer = g.Polyline(np.array([[20, 20], [60, 20], [60, 50], [20, 50]], float), True)
+    hole = g.Polyline(np.array([[30, 30], [40, 30], [40, 40], [30, 40]], float), True)
+    it = Item(id="I1", name="t", kind="vector")
+    it.paths = [VectorPath(outer, lay.id), VectorPath(hole, lay.id)]
+    pr.items.append(it)
+    res = generate(pr, MachineProfile())
+    segs = np.vstack([b for _, b in res.burn])
+    pts = segs.reshape(-1, 2)
+    assert pts[:, 0].min() < 20 - 0.5 and pts[:, 1].min() < 20 - 0.5                           # Anfahrweg außen
+    inside_hole = (pts[:, 0] > 30.5) & (pts[:, 0] < 39.5) & (pts[:, 1] > 30.5) & (pts[:, 1] < 39.5)
+    assert inside_hole.any()                                                                    # Loch: von innen
+    total = float(np.hypot(*(segs[:, 1] - segs[:, 0]).T).sum())
+    assert abs(total - (140 + 40 + 2 * (1.0 + 0.5))) < 1e-6
+
+
+def test_hershey_single_line_fonts():
+    from tilaser.core import hershey
+    from tilaser.core.numbering import number_paths
+    from tilaser.core.text_import import text_to_polylines, text_on_path
+    for name in hershey.FONTS:
+        f = hershey.load(name)
+        assert len(f) >= 95 and f[ord("A")][2]                                   # ASCII komplett
+    polys = text_to_polylines("TA", "hershey:futural", 10.0)
+    assert polys and not any(p.closed for p in polys)                            # nur offene Linien
+    bb = g.bbox_of(polys)
+    assert abs(bb[3] - 7.0) < 1e-9 and abs(bb[1]) < 1e-9                          # Versalhöhe 70 %, Grundlinie 0
+    # Umlaute zusammengesetzt (Grundbuchstabe + 2 Punkte), ß nachgezeichnet, Unbekanntes als „?“
+    f = hershey.load("futural")
+    assert len(hershey.glyph(f, "Ä")[2]) == len(f[ord("A")][2]) + 2
+    assert hershey.glyph(f, "ß")[2] and hershey.glyph(f, "é")[2]
+    assert hershey.glyph(f, "中") == f[ord("?")]
+    two = text_to_polylines("A\nA", "hershey:futural", 10.0, line_spacing=1.5)
+    assert abs(g.bbox_of(two)[1] - (-15.0)) < 1e-9                              # zweite Zeile 15 mm tiefer
+    # Text auf Pfad und Teilenummern funktionieren mit Einlinienschrift
+    assert text_on_path("ABC", "hershey:futural", 5, np.array([[0, 0], [100, 0.]]))
+    ring = np.array([[0, 0], [40, 0], [40, 30], [0, 30]], float)
+    nums, h = number_paths("12", [ring], "hershey:futural", 5.0)
+    assert nums and not any(p.closed for p in nums) and abs(h - 5.0) < 1e-6
+
+
+def test_scales():
+    from tilaser.core.scales import ScaleSpec, make_scale
+    lin = make_scale(ScaleSpec(length=50, labels=False))
+    ticks = [p for p in lin if np.isclose(p.pts[0, 1], 0) and np.isclose(p.pts[0, 0], p.pts[1, 0])]
+    assert len(ticks) == 51 and len(lin) == 52                                   # 51 Striche + Grundlinie
+    lens = sorted({round(float(p.pts[1, 1]), 3) for p in ticks})
+    assert lens == [2.0, 3.5, 5.0]
+    assert sum(np.isclose(p.pts[1, 1], 5.0) for p in ticks) == 6                  # 0, 10, … 50
+    with_labels = make_scale(ScaleSpec(length=50))
+    assert len(with_labels) > len(lin) and all(not p.closed for p in with_labels)
+    assert g.bbox_of(with_labels)[3] > 5.0                                        # Zahlen über den Strichen
+    circ = make_scale(ScaleSpec(kind="circle", radius=30, divisions=36, mid_every=0, major_every=9,
+                                label_step=90))
+    spokes = [p for p in circ if len(p.pts) == 2 and np.isclose(np.hypot(*p.pts[0]), 30)]
+    assert len(spokes) == 36                                                     # voller Kreis: kein doppelter Strich
+    assert np.allclose(spokes[0].pts[1], [0, 35])                                # erster (langer) Strich oben
+    arc = make_scale(ScaleSpec(kind="circle", sweep=90, divisions=9, labels=False, baseline=False))
+    assert len(arc) == 10                                                        # Bogen: beide Enden
+    try:
+        make_scale(ScaleSpec(kind="circle", radius=3, outward=False))
+        raise AssertionError("ValueError erwartet")
+    except ValueError:
+        pass
+
+
+def test_inlay():
+    from tilaser.core.inlay import inlay_paths
+    sq = g.Polyline(np.array([[0, 0], [20, 0], [20, 10], [0, 10]], float), True)
+    hole = g.Polyline(np.array([[5, 3], [8, 3], [8, 6], [5, 6]], float), True)
+    pocket, insert = inlay_paths([sq, hole], 0.2, 0.05)
+    bbs = sorted(tuple(np.round(g.bbox_of([p]), 6)) for p in pocket)
+    # Aussparung: Linie k/2 innen (Außenkontur) bzw. außen (Insel im Loch) – nach dem Schnitt Maß der Vorlage
+    assert bbs == [(0.1, 0.1, 19.9, 9.9), (4.9, 2.9, 8.1, 6.1)]
+    bbi = sorted(tuple(np.round(g.bbox_of([p]), 6)) for p in insert)
+    # Einlegeteil: Linie k/2 + Passung außen, Loch entsprechend kleiner
+    assert bbi == [(-0.15, -0.15, 20.15, 10.15), (5.15, 3.15, 7.85, 5.85)]
+    p0, i0 = inlay_paths([sq], 0.0)
+    assert np.allclose(p0[0].pts, sq.pts) and np.allclose(i0[0].pts, sq.pts)
+    for bad in (([g.Polyline(np.array([[0, 0], [1, 1]], float), False)], 0.1), ([sq], -0.1)):
+        try:
+            inlay_paths(*bad)
+            raise AssertionError("ValueError erwartet")
+        except ValueError:
+            pass
+
+
+def test_dovetail_joint():
+    from tilaser.core.joints import dovetail_joint
+
+    def area(r):
+        return abs(0.5 * float(np.sum(r[:, 0] * np.roll(r[:, 1], -1) - np.roll(r[:, 0], -1) * r[:, 1])))
+    a = [np.array([[0, 0], [60, 0], [60, 30], [0, 30]], float)]
+    b = [np.array([[60, 30], [0, 30], [0, 60], [60, 60]], float)]
+    for alt in (False, True):
+        ra, rb, n = dovetail_joint(a, b, 12, 8, 15, alternate=alt)
+        assert n == 1 and abs(area(ra[0]) + area(rb[0]) - 3600) < 1e-6          # lückenlos ineinander
+        assert abs(ra[0][:, 1].max() - 38) < 1e-9
+        assert (rb[0][:, 1].min() < 22 + 1e-9) == alt
+        top = ra[0][np.abs(ra[0][:, 1] - 38) < 1e-9]
+        neck = ra[0][np.abs(ra[0][:, 1] - 30) < 1e-9]
+        assert np.ptp(top[:2, 0]) > 11.9                                         # Kopf 12 mm breit …
+        w_neck = 12 - 2 * 8 * np.tan(np.radians(15))
+        assert any(abs(abs(neck[k + 1, 0] - neck[k, 0]) - w_neck) < 1e-6 for k in range(len(neck) - 1))  # … Hals schmaler
+    ra, rb, _ = dovetail_joint(a, b, 12, 8, 15, clearance=0.2)
+    assert 3600 - (area(ra[0]) + area(rb[0])) > 5                                 # Fuge bleibt frei
+    for bad in (dict(angle=40), dict(depth=40), dict(count=9)):
+        try:
+            dovetail_joint(a, b, **bad)
+            raise AssertionError("muss abgelehnt werden")
+        except ValueError:
+            pass
+
+
+def test_guides_and_measure():
+    import math
+    import os
+    import tempfile
+
+    from tilaser.core import storage
+    from tilaser.core.guides import clean, constrain_angle, measure, ruler_steps, snap_bbox, snap_point
+    gs = [("v", 10.0), ("v", 50.0), ("h", 20.0)]
+    assert snap_point(10.4, 19.2, gs, 1.0) == (10.0, 20.0)
+    assert snap_point(30, 25, gs, 1.0) == (None, None)
+    # Rahmen 0..20 × 0..9: rechte Kante 20 nicht nah; Mitte 10 genau; oben 9 → 20 zu weit
+    dx, dy = snap_bbox((0.3, 0, 20.3, 9), gs, 1.0)
+    assert abs(dx + 0.3) < 1e-9 and dy is None
+    dx, dy = snap_bbox((40, 18.8, 49.5, 30), gs, 1.5)        # rechte Kante an 50, untere Kante an 20
+    assert abs(dx - 0.5) < 1e-9 and abs(dy - 1.2) < 1e-9
+    m = measure((0, 0), (3, 4))
+    assert m["dist"] == 5 and abs(m["angle"] - math.degrees(math.atan2(4, 3))) < 1e-9
+    assert measure((1, 1), (0, 1))["angle"] == 180
+    b = constrain_angle((0, 0), (10, 1))
+    assert abs(b[1]) < 1e-9 and abs(b[0] - math.hypot(10, 1)) < 1e-9
+    b = constrain_angle((0, 0), (10, 9.5))
+    assert abs(b[0] - b[1]) < 1e-9                            # 45°
+    for s in (0.05, 0.5, 3, 30, 300):
+        major, minor = ruler_steps(s)
+        assert major * s >= 60 and minor * s >= 5 and abs(major / minor - round(major / minor)) < 1e-9
+    assert clean([["v", 1], ["x", 2], ["h", "3.5"], ["h", float("nan")], "kaputt"]) == [("v", 1.0), ("h", 3.5)]
+    p = Project()
+    p.guides = [("v", 12.5), ("h", -3.0)]
+    with tempfile.TemporaryDirectory() as d:
+        f = os.path.join(d, "g.tlp")
+        storage.save_project(p, f)
+        assert storage.load_project(f).guides == [("v", 12.5), ("h", -3.0)]
+    from tilaser.core.editing import snapshot
+    assert snapshot(p).guides == p.guides
 
 if __name__ == "__main__":
     import inspect

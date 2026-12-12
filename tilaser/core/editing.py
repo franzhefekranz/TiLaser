@@ -26,6 +26,7 @@ def snapshot(project: Project) -> Project:
     p.layers = [Layer.from_dict(l.to_dict()) for l in project.layers]
     p.items = [clone_item(it, new_ids=False) for it in project.items]
     p._key_to_layer = dict(project._key_to_layer)
+    p.guides = list(getattr(project, "guides", []))
     st = getattr(project, "vars", None)
     if st is not None:
         import copy as _copy

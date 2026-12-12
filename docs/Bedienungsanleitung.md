@@ -323,6 +323,33 @@ So legt man Teile Ecke an Ecke aneinander. Sind mehrere Teile ausgewählt, beweg
 Greift man das Teil nicht an einem Knoten, gilt wie bisher das Raster (falls eingeschaltet). **Alt** gedrückt
 halten = ohne Fangen ziehen. Ganze Kanten legt man mit [Kanten aneinanderlegen](#kanten-aneinanderlegen) an.
 
+<!-- hilfe: hilfslinien -->
+### Lineale, Hilfslinien und Messen
+
+**Lineale:** Am oberen und linken Rand der Zeichenfläche zeigen Lineale die Lage in mm; die Teilung passt sich
+dem Zoom an, eine rote Marke zeigt die Mausposition. Ein-/ausblenden mit *Ansicht → Lineale* (Strg+Umschalt+R).
+
+**Hilfslinien** sind gestrichelte türkise Linien, die nur zum Ausrichten dienen und **nicht gelasert** werden.
+
+- **Anlegen:** mit gedrückter Maustaste aus dem oberen Lineal ziehen (waagrechte Linie) oder aus dem linken
+  (senkrechte Linie). Genau: *Ansicht → Hilfslinie hinzufügen…* oder *Ansicht → Hilfslinien an Auswahl* (an die
+  Kanten und die Mitte der ausgewählten Teile).
+- **Verschieben:** mit dem Auswahlwerkzeug an der Linie greifen (der Mauszeiger wird zum Doppelpfeil) und ziehen.
+  Ist *Am Raster fangen* an, rastet die Hilfslinie am Raster ein.
+- **Genau einstellen oder löschen:** Doppelklick auf die Hilfslinie. Löschen geht auch, indem man sie auf ein
+  Lineal zurückzieht; *Ansicht → Alle Hilfslinien löschen* entfernt alle.
+- **Fangen:** Beim Ziehen eines Teils rasten seine linke, rechte, obere oder untere Kante und seine Mitte an
+  Hilfslinien ein; beim Zeichnen rasten die Punkte ein. Ausschalten mit *Ansicht → An Hilfslinien fangen*.
+  Hilfslinien haben Vorrang vor dem Raster, der Knotenfang hat Vorrang vor beiden.
+
+Hilfslinien werden mit dem Projekt gespeichert. Rückgängig ändert sie nicht.
+
+**Messen (M):** Das Werkzeug 📏 in der Werkzeugleiste wählen und von Punkt zu Punkt ziehen. Eine orange Linie
+zeigt Abstand, ΔX, ΔY und Winkel (gegen die waagrechte Achse, gegen den Uhrzeigersinn); die Werte stehen auch in
+der Statuszeile. Die Endpunkte rasten an **Knoten** der Teile ein (oranges Quadrat), sonst an Hilfslinien und am
+Raster. **Shift** = Winkel in 15°-Schritten. Die Messung bleibt stehen, bis man neu misst oder mit **Esc** das
+Werkzeug verlässt.
+
 <!-- hilfe: kanten-anlegen -->
 ### Kanten aneinanderlegen
 
@@ -385,6 +412,7 @@ kleine Stück unter der Maus genommen. Esc bricht ab, Strg+Z macht das Anlegen r
 | Polygon/Stern | P | Aufziehen. Eckenzahl im Feld darunter, ★ = Stern. |
 | Linie/Polylinie | L | Punkte anklicken. Doppelklick oder Enter beendet, Klick auf den Startpunkt schließt die Form, Esc bricht ab. Mit gedrückter Umschalttaste (Shift) verläuft das nächste Segment nur waagrecht oder senkrecht – je nachdem, in welche Richtung die Maus weiter vom letzten Punkt entfernt ist. |
 | Knoten | N | Knotenbearbeitung, siehe unten |
+| Messen | M | Von Punkt zu Punkt ziehen: Abstand, ΔX, ΔY und Winkel, siehe [Lineale, Hilfslinien und Messen](#lineale-hilfslinien-und-messen) |
 
 Neue Formen landen auf der gerade im Tab *Ebenen* gewählten Ebene. Mit **Esc** geht es zurück zum Auswahlwerkzeug.
 
@@ -435,6 +463,17 @@ Menü **Formen** (mindestens zwei geschlossene Vektorobjekte auswählen):
 oder eine Datei über „…“), Größe in mm, Zeilen- und Zeichenabstand, Ausrichtung und Ebene. Neue Ebenen für
 Text sind standardmäßig **Füllen** (Gravur) oder **Schneiden/Kontur**. Den Inhalt eines eingefügten Textes
 ändert man später per Rechtsklick → *Inhalt ändern…*.
+
+**Einlinienschriften:** Ganz oben in der Schriftliste stehen die Schriften *Einlinie – Sans, Sans doppelt,
+Roman, Serif, Schreibschrift* und *Schreibschrift verbunden*. Ihre Buchstaben bestehen aus einfachen Linien
+statt aus Umrissen – der Laser fährt jeden Strich nur einmal ab. Das ist ein Vielfaches schneller als eine
+gefüllte Schrift und ideal für Beschriftungen, Teilenummern und Skalen. Solcher Text kommt auf eine Ebene
+**Schneiden** (neue Ebene „Text Linie“) – mit so wenig Leistung, dass nur graviert und nicht geschnitten wird.
+Umlaute, „ß“ und Akzentbuchstaben sind dabei, andere Sonderzeichen werden als „?“ ausgegeben. Die Schriften
+sind fest mitgeliefert, ein Projekt sieht also auf jedem Rechner gleich aus. Auch *Text auf Pfad* und *Teile
+nummerieren* können sie verwenden.
+
+![Einlinienschriften](screenshots/einlinienschriften.png)
 
 <!-- hilfe: variabler-text -->
 ### Variabler Text, QR-Code und Barcode
@@ -663,6 +702,35 @@ Ist ein Teil an der Kante zu schmal für die Nasen oder passen nicht so viele Na
 TiLaser das und ändert nichts. Kurven der Teile werden in feine Linienzüge umgewandelt. Für die Puzzle-Teile
 eines ganzen Bildes gibt es den [Puzzle-Generator](#zahnrad-puzzle-und-schablonen-stege).
 
+<!-- hilfe: schwalbenschwanz -->
+### Schwalbenschwanz an Kante
+
+Wie die [Puzzle-Verbindung](#puzzle-verbindung-an-kante), aber mit **trapezförmigen Schwalbenschwänzen** statt
+runder Nasen: Zwei Teile, die flach Kante an Kante liegen, greifen ineinander; weil der Kopf jedes Schwanzes
+breiter ist als sein Hals, lassen sie sich in der Ebene nicht auseinanderziehen. Wirkt handwerklicher als die
+Puzzle-Nase und eignet sich für Intarsien-Bänder, Schilder, Rahmen und zum Verlängern von Platten.
+
+1. Die beiden Teile Kante an Kante legen ([Kanten aneinanderlegen](#kanten-aneinanderlegen), Alt+K).
+2. Beide Teile auswählen → *Werkzeuge → Schwalbenschwanz an Kante…*
+3. Unter **Schwalbenschwänze an** wählen, welches Teil die Schwänze bekommt.
+
+![Schwalbenschwanz an einem Teil und abwechselnd](screenshots/schwalbenschwanz.png)
+
+| Einstellung | Wirkung |
+|---|---|
+| Schwalbenschwänze an | Teil mit den Schwänzen (bei *abwechselnd*: Teil mit dem ersten). An schrägen Kanten nur auf dem Stück, auf dem sie ganz in beide Teile passen |
+| Breite am Kopf | Breiteste Stelle eines Schwanzes |
+| Tiefe | Wie weit der Schwanz ins andere Teil ragt – so tief muss das andere Teil mindestens sein |
+| Flankenwinkel | Neigung der Seiten gegen die Senkrechte; 10–20° sind üblich. Größer = hält besser, aber der Hals wird schmaler |
+| Anzahl je Kante | 0 = automatisch: etwa alle 2,2 Kopfbreiten ein Schwanz |
+| Abwechselnd an beiden Teilen | Schwänze abwechselnd am einen und am anderen Teil |
+| Spiel | Abstand zwischen Schwanz und Aussparung (je zur Hälfte an beiden Teilen). Positiv = lockerer, negativ = strammer |
+| Toleranz | Wie weit die Kanten auseinanderliegen dürfen und trotzdem als „berührend“ gelten |
+| Alle gemeinsamen Kanten | Sonst wird nur die längste gemeinsame Kante bearbeitet |
+
+Wäre der Hals zu schmal (Winkel zu groß im Verhältnis zur Tiefe) oder passen nicht genug Schwänze auf die
+Kante, meldet TiLaser das und ändert nichts.
+
 <!-- hilfe: snap-lock -->
 ### Snap-Lock an Kante
 
@@ -765,6 +833,54 @@ gravieren, dann das Puzzle ausschneiden.
 Platte ausgeschnitten werden: Innenteile wie im O, A, B oder 8 würden herausfallen. Text oder Form
 auswählen; TiLaser legt durch jedes Innenteil einen Steg (senkrecht oder waagerecht) der eingestellten
 Breite.
+
+<!-- hilfe: skala -->
+### Lineal- und Kreis-Skala
+
+*Werkzeuge → Generatoren → Lineal-Skala…* und *Kreis-Skala…* erzeugen Skalen mit Teilstrichen und Zahlen –
+für Lineale, Messschieber, Drehknöpfe, Winkelmesser oder Gradscheiben. Striche und Zahlen sind einfache
+Linien (Einlinienschrift) und kommen auf eine Ebene **Schneiden** mit wenig Leistung; eine neue Ebene „Skala“
+wird mit 20 % und 1500 mm/min angelegt.
+
+![Lineal- und Kreisskalen](screenshots/skalen.png)
+
+| Einstellung | Wirkung |
+|---|---|
+| Länge / Abstand der Teilstriche | Lineal: Gesamtlänge und Abstand zweier Striche (Millimeter-Lineal: 1 mm) |
+| Radius, Winkel des ersten Strichs, überstrichener Winkel | Kreis: Grundkreis, Lage des ersten Strichs (90° = oben) und Bogen (360° = voller Kreis) |
+| Anzahl Teilstriche, Im Uhrzeigersinn | Kreis: Teilung des Bogens (72 bei 360° = alle 5°) und Laufrichtung |
+| Striche nach oben / außen | Auf welcher Seite der Grundlinie bzw. des Grundkreises die Striche stehen |
+| Jeder n-te Strich mittellang / lang | Rhythmus der Striche; die langen bekommen eine Zahl |
+| Längen der Striche | kurz, mittel, lang |
+| Erster Wert, Wert je Hauptstrich | Beschriftung: 0 und 10 ergibt 0, 10, 20 …; für Zentimeter Wert 1 |
+| Schriftgröße, Abstand Strich – Zahl, Schrift | Aussehen der Zahlen |
+| Zahlen mitdrehen | Kreis: Zahlen stehen mit dem Fuß zur Mitte (sonst alle waagerecht) |
+| Grundlinie / Grundkreis zeichnen | Linie, an der die Striche ansetzen |
+
+<!-- hilfe: intarsie -->
+### Intarsie
+
+*Werkzeuge → Intarsie…* macht aus einer ausgewählten Form (Motiv, Buchstabe, Logo) zwei Teile, die stramm
+ineinanderpassen: die **Aussparung** im Grundbrett (an der Stelle der Vorlage) und rechts daneben das
+**Einlegeteil** aus dem anderen Holz.
+
+Der Laser nimmt beim Schneiden einen Streifen der **Schnittbreite** weg – je die Hälfte auf beiden Seiten der
+Linie. Eine Aussparung wird dadurch größer, ein Teil kleiner, zusammen fehlt die ganze Schnittbreite und das
+Einlegeteil sitzt locker. TiLaser versetzt deshalb die Linie der Aussparung um die halbe Schnittbreite nach
+innen und die des Einlegeteils nach außen; nach dem Schneiden haben beide genau das Maß der Vorlage. Die
+äußeren Ecken des Einlegeteils werden leicht gerundet, weil der Laser die inneren Ecken der Aussparung
+ohnehin rundet. Löcher in der Vorlage (z. B. im „O“) werden richtig mitgerechnet.
+
+| Einstellung | Wirkung |
+|---|---|
+| Schnittbreite des Lasers | Breite des Schnitts in diesem Material (Diodenlaser etwa 0,1–0,2 mm). Vorgabe: der Kerf-Ausgleich der Ebene, sonst 0,15 mm |
+| Passung | 0 = genau; > 0 macht das Einlegeteil größer (stramm, z. B. +0,05 mm für eine Presspassung), < 0 kleiner (Spiel, z. B. zum Verleimen) |
+| Einlegeteil spiegeln | Der Schnitt ist oben breiter als unten. Ein umgedrehtes Einlegeteil (von hinten eingelegt) passt mit seiner schmalen Seite in die breite Öffnung oft besser |
+| Vorlage behalten | Sonst wird die ausgewählte Form durch die Aussparung ersetzt |
+| Abstand des Einlegeteils | Abstand rechts neben der Aussparung |
+
+**Wichtig:** Den Kerf-Ausgleich der Ebene für diese Teile auf 0 lassen, sonst wird doppelt ausgeglichen.
+Am besten zuerst ein kleines Probestück schneiden und die Passung anpassen.
 
 <!-- hilfe: knoechelscharnier -->
 ### Knöchelscharnier an Kante
@@ -925,6 +1041,7 @@ mit vielen gleichen Teilen leicht sortieren und zusammenbauen.
 
 | Einstellung | Wirkung |
 |---|---|
+| Schrift | *Einlinie – Sans* (Standard) oder *Roman*: Ziffern als einfache Linie, sehr schnell – dafür eine Ebene „Schneiden“ mit wenig Leistung (eine neue Ebene „Nummern“ wird so angelegt: 20 %, 1500 mm/min). *Systemschrift (gefüllt)*: Umriss-Ziffern auf einer Ebene „Füllen“ |
 | Vorsatz | Text vor der Zahl, z. B. „T“ für T1, T2 … (leer = nur die Zahl) |
 | Erste Nummer | Mit dieser Zahl beginnt die Zählung |
 | Gleiche Teile bekommen dieselbe Nummer | Aus: jedes Teil bekommt eine eigene Nummer |
@@ -1038,6 +1155,9 @@ Rot `#ff0000`, Blau `#0000ff`) auf die gleichnamige. Sehr ähnliche Farben lande
 | Innen vor außen | Schneiden | Löcher vor der Außenkontur schneiden, damit sich Teile nicht vorher lösen |
 | **Kerf-Ausgleich** | Schneiden | Schnittbreite in mm. Außenkonturen werden um die Hälfte nach außen, Löcher nach innen versetzt – die Teile werden maßhaltig. Wichtig für Steck- und Presspassungen. Löcher, die kleiner als die Schnittbreite sind, verschwinden dabei; TiLaser meldet das beim Start als Hinweis. |
 | **Haltestege** | Schneiden | Anzahl Stege je Kontur und Stegbreite. Die Teile bleiben im Material hängen und fallen nicht durch den Wabentisch. Optional nur an Außenkonturen. |
+| **Anfahrweg** | Schneiden | Kurzes gerades Stück im Abfall vor jeder geschlossenen Kontur – bei Teilen von außen, bei Löchern von innen. Der Laser ist schon in Bewegung, wenn er die Kontur erreicht; die Einbrennstelle liegt im Abfall. Typisch 1–2 mm. 0 = aus |
+| **Überschnitt** | Schneiden | Nach dem Umlauf läuft der Schnitt so weit über den Startpunkt hinaus. Dort, wo sich Anfang und Ende treffen, bleibt dann kein dünner Steg stehen, an dem das Teil hängt. Typisch 0,5–1 mm. 0 = aus |
+| **Startpunkt an einer Ecke** | Schneiden | Geschlossene Konturen beginnen an der nächstgelegenen Ecke (Knick ab 30°) statt mitten auf einer Kante – die kleine Startmarke fällt an der Ecke kaum auf. Runde Konturen ohne Ecke und von Hand festgelegte Startpunkte bleiben, wie sie sind. |
 | Z-Schritt je Durchgang | alle | Fokus nach jedem Durchgang absenken (nur mit motorisierter Z-Achse) |
 | Z-Versatz | alle | Vor dieser Ebene fährt Z um den Wert (+ = höher), danach zurück – z. B. leicht defokussiert gravieren (nur mit motorisierter Z-Achse) |
 | Air Assist | alle | Sendet M8/M9 (Druckluft ein/aus) |
@@ -1679,11 +1799,15 @@ Die Schnittreihenfolge wirkt, wenn in den Maschineneinstellungen *Objekt für Ob
 | Generatoren → Box-Generator… | Strg+Umschalt+B | Kasten mit Fingerzinken ([Box-Generator](#box-generator)) |
 | Generatoren → Zahnrad… | | Evolventen-Zahnrad, optional mit Gegenrad |
 | Generatoren → Puzzle… | | Puzzle mit Rahmen |
+| Generatoren → Lineal-Skala… | | Gerade Skala mit Teilstrichen und Zahlen ([Skalen](#lineal--und-kreis-skala)) |
+| Generatoren → Kreis-Skala… | | Kreisskala für Drehknöpfe, Winkelmesser, Gradscheiben |
 | Muster in Fläche → Biegescharnier… | | Schnittmuster zum Biegen ([Muster in einer Fläche](#muster-in-einer-fläche)) |
 | Muster in Fläche → Lochmuster / Lüftungsgitter… | | Löcher oder Langlöcher verteilen |
 | Muster in Fläche → Gravurmuster… | | Hahnentritt, Fischgrät, Waben … als Gravur |
+| Intarsie… | | Einlegeteil und passende Aussparung mit Ausgleich der Schnittbreite ([Intarsie](#intarsie)) |
 | Biegescharnier zwischen zwei Kanten… | | Zwei Teile über eine Biegezone aus Radius und Winkel zu einem Teil verbinden ([Biegescharnier zwischen zwei Kanten](#biegescharnier-zwischen-zwei-kanten)) |
 | Fingerzinken an Kante… | | Zinken an der gemeinsamen Kante zweier Teile ([Fingerzinken an Kante](#fingerzinken-an-kante)) |
+| Schwalbenschwanz an Kante… | | Trapezförmige Schwalbenschwänze an der gemeinsamen Kante zweier Teile ([Schwalbenschwanz an Kante](#schwalbenschwanz-an-kante)) |
 | Puzzle-Verbindung an Kante… | | Puzzle-Nasen an der gemeinsamen Kante zweier Teile ([Puzzle-Verbindung an Kante](#puzzle-verbindung-an-kante)) |
 | Snap-Lock an Kante… | | Federnde Rastlaschen an einem Teil, Schlitze im anderen ([Snap-Lock an Kante](#snap-lock-an-kante)) |
 | Hammerverbindung an Kante… | | Zapfen mit mitgelasertem Keil, Zapfenlöcher im anderen Teil ([Hammerverbindung an Kante](#hammerverbindung-an-kante)) |
@@ -1708,6 +1832,12 @@ Die Schnittreihenfolge wirkt, wenn in den Maschineneinstellungen *Objekt für Ob
 | Schrittweiten der Pfeiltasten… | | Wie weit die Pfeiltasten verschieben: klein (Strg), mittel, groß (Shift); wird gespeichert |
 | An Knoten fangen | | Den gegriffenen Knoten beim Ziehen an Knoten anderer Teile einrasten (Alt = ohne Fangen) |
 | Gummiband-Rahmen anzeigen | | Linie des Gummiband-Rahmens dauerhaft zeigen (wird nicht gelasert) |
+| Lineale | Strg+Umschalt+R | Lineale am oberen und linken Rand ein-/ausblenden ([Lineale, Hilfslinien und Messen](#lineale-hilfslinien-und-messen)) |
+| Hilfslinien anzeigen | Strg+; | Hilfslinien ein-/ausblenden (werden nicht gelasert) |
+| An Hilfslinien fangen | | Kanten und Mitte der gezogenen Teile sowie Zeichenpunkte rasten an Hilfslinien ein |
+| Hilfslinie hinzufügen… | | Hilfslinie an einer genau eingegebenen Stelle |
+| Hilfslinien an Auswahl | | Hilfslinien an die Kanten und die Mitte der Auswahl legen |
+| Alle Hilfslinien löschen | | Entfernt alle Hilfslinien des Projekts |
 | Rastermaß | | Untermenü: Rasterweite 0,5 / 1 / 5 / 10 mm |
 
 <!-- hilfe: menu-maschine -->

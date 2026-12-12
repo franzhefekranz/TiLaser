@@ -43,7 +43,12 @@ def default_font() -> str | None:
 def text_to_polylines(text: str, font_path: str, size_mm: float = 10.0, line_spacing: float = 1.2,
                       letter_spacing_mm: float = 0.0, align: str = "left", tol: float = g.CURVE_TOL
                       ) -> list[g.Polyline]:
-    """Erzeugt geschlossene Konturen. size_mm = Versalhöhe-unabhängige Em-Größe."""
+    """Erzeugt geschlossene Konturen. size_mm = Versalhöhe-unabhängige Em-Größe.
+
+    Einlinienschriften (``hershey:…``) liefern stattdessen offene Linienzüge."""
+    from . import hershey
+    if hershey.is_hershey(font_path):
+        return hershey.text_polylines(text, font_path, size_mm, line_spacing, letter_spacing_mm, align)
     from fontTools.pens.basePen import BasePen
     from fontTools.ttLib import TTFont
 
@@ -144,6 +149,9 @@ _ADV_CACHE: dict = {}
 
 
 def _advance(ch: str, font_path: str, size_mm: float) -> float:
+    from . import hershey
+    if hershey.is_hershey(font_path):
+        return hershey.advance(ch, font_path, size_mm)
     key = (font_path,)
     if key not in _ADV_CACHE:
         from fontTools.ttLib import TTFont

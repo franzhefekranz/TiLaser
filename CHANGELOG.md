@@ -6,6 +6,22 @@ the GitHub release.
 
 ## Unveröffentlicht
 
+## 0.11.0
+
+- Neu (Ebenen, Schneiden): **Anfahrweg** im Abfall, **Überschnitt** über den Startpunkt hinaus und **Startpunkt an
+  einer Ecke** – saubere Schnitte ohne Startmarke mitten auf der Kante und ohne Steg am Ende.
+- Neu: **Einlinienschriften** (Hershey) – Text als einfache Linie statt Umriss, ein Vielfaches schneller zu
+  lasern; in *Text einfügen*, *Text auf Pfad* und *Teile nummerieren* (dort jetzt Standard).
+- Neu: *Werkzeuge → Generatoren → Lineal-Skala…* und *Kreis-Skala…* – Teilstriche und Zahlen für Lineale,
+  Drehknöpfe, Winkelmesser und Gradscheiben.
+- Neu: *Werkzeuge → Intarsie…* – Einlegeteil und Aussparung aus einer Form, mit Ausgleich der Schnittbreite und
+  einstellbarer Passung, optional gespiegelt.
+- Neu: *Werkzeuge → Schwalbenschwanz an Kante…* – trapezförmige Schwalbenschwänze zwischen zwei Teilen, die
+  Kante an Kante liegen (Breite, Tiefe, Flankenwinkel, abwechselnd, Spiel).
+- Neu: Lineale am Rand der Zeichenfläche, Hilfslinien (aus dem Lineal ziehen, genau eingeben, an Auswahl;
+  Teile und Zeichenpunkte rasten ein, werden mit dem Projekt gespeichert) und das Werkzeug *Messen* (M) für
+  Abstand, ΔX, ΔY und Winkel mit Knotenfang.
+
 ## 0.10.3
 
 **Fehlerbehebung (Beta).**

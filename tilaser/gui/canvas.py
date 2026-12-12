@@ -7,11 +7,11 @@ from __future__ import annotations
 from contextlib import contextmanager
 
 import numpy as np
-from PyQt6.QtCore import QPointF, QRectF, Qt, pyqtSignal
+from PyQt6.QtCore import QPoint, QPointF, QRect, QRectF, Qt, pyqtSignal
 from PyQt6.QtGui import (QBrush, QColor, QFont, QImage, QPainter, QPainterPath, QPainterPathStroker, QPen,
                          QTransform)
 from PyQt6.QtWidgets import (QGraphicsItem, QGraphicsPathItem, QGraphicsRectItem, QGraphicsScene,
-                             QGraphicsSimpleTextItem, QGraphicsView)
+                             QGraphicsSimpleTextItem, QGraphicsTextItem, QGraphicsView, QWidget)
 
 from ..core.model import Item, Project
 from ..core.geometry import BezPath as _BezPath
@@ -230,6 +230,90 @@ class SelectionOverlay(QGraphicsItem):
                 painter.drawRect(QRectF(pt.x() - hs / 2, pt.y() - hs / 2, hs, hs))
 
 
+class Ruler(QWidget):
+    """Lineal am oberen (orient "h", misst x) bzw. linken Rand (orient "v", misst y) der Zeichenfläche.
+    Aus dem Lineal herausziehen = neue Hilfslinie (oben: waagrecht, links: senkrecht)."""
+    SIZE = 20
+
+    def __init__(self, view, orient: str):
+        super().__init__(view)
+        self.view, self.orient = view, orient
+        self.setCursor(Qt.CursorShape.SplitVCursor if orient == "h" else Qt.CursorShape.SplitHCursor)
+        self.setToolTip("Lineal – mit gedrückter Maustaste auf die Zeichenfläche ziehen = neue Hilfslinie")
+
+    def _world0(self):
+        sp = self.view.mapToScene(QPoint(0, 0))
+        return sp.x() if self.orient == "h" else -sp.y()
+
+    def paintEvent(self, e):
+        from ..core.guides import ruler_steps
+        p = QPainter(self)
+        p.fillRect(self.rect(), QColor("#f4f5f7"))
+        s = max(self.view.transform().m11(), 1e-9)                       # Pixel je mm
+        w0 = self._world0()
+        horiz = self.orient == "h"
+        length = self.width() if horiz else self.height()
+        major, minor = ruler_steps(s)
+        sign = 1 if horiz else -1
+        w1 = w0 + sign * length / s
+        lo, hi = min(w0, w1), max(w0, w1)
+        p.setPen(QColor("#7b8594"))
+        f = QFont(p.font())
+        f.setPointSizeF(7)
+        p.setFont(f)
+        k = int(np.floor(lo / minor))
+        R = self.SIZE
+        while k * minor <= hi + 1e-9:
+            w = k * minor
+            pos = int(round((w - w0) * s * sign))
+            is_major = abs(w / major - round(w / major)) < 1e-6
+            half = abs((w / major) * 2 - round((w / major) * 2)) < 1e-6
+            t = R if is_major else (R * 0.45 if half else R * 0.25)
+            if horiz:
+                p.drawLine(pos, R, pos, int(R - t))
+            else:
+                p.drawLine(R, pos, int(R - t), pos)
+            if is_major:
+                txt = f"{round(w, 3) + 0.0:g}"
+                if horiz:
+                    p.drawText(pos + 2, 9, txt)
+                else:
+                    p.save()
+                    p.translate(9, pos - 2)
+                    p.rotate(-90)
+                    p.drawText(0, 0, txt)
+                    p.restore()
+            k += 1
+        m = self.view._mouse_vp
+        if m is not None:
+            p.setPen(QColor("#d32f2f"))
+            if horiz:
+                p.drawLine(int(m.x()), 0, int(m.x()), R)
+            else:
+                p.drawLine(0, int(m.y()), R, int(m.y()))
+        p.setPen(QColor("#c5cad3"))
+        if horiz:
+            p.drawLine(0, R - 1, self.width(), R - 1)
+        else:
+            p.drawLine(R - 1, 0, R - 1, self.height())
+        p.end()
+
+    def _vp_pos(self, e):
+        return self.view.viewport().mapFromGlobal(e.globalPosition().toPoint())
+
+    def mousePressEvent(self, e):
+        if e.button() == Qt.MouseButton.LeftButton:
+            self.view._guide_begin(None, "h" if self.orient == "h" else "v", self._vp_pos(e))
+
+    def mouseMoveEvent(self, e):
+        if self.view._guide_drag is not None:
+            self.view._guide_move(self._vp_pos(e))
+
+    def mouseReleaseEvent(self, e):
+        if e.button() == Qt.MouseButton.LeftButton and self.view._guide_drag is not None:
+            self.view._guide_end(self._vp_pos(e))
+
+
 class LaserCanvas(QGraphicsView):
     selectionChanged = pyqtSignal(list)         # Liste der Item-IDs
     itemMoved = pyqtSignal(str)
@@ -244,6 +328,10 @@ class LaserCanvas(QGraphicsView):
     itemsTransformed = pyqtSignal(list)         # Anfasser: Skalierung/Drehung geändert
     edgesPicked = pyqtSignal(object, object, object)   # Kanten aneinanderlegen: bewegte Kante, Zielkante, Tasten
     edgeStep = pyqtSignal(int)                  # 0 = erste Kante wählen, 1 = Zielkante wählen
+    guidesChanged = pyqtSignal()                # Hilfslinie angelegt, verschoben oder gelöscht
+    guideEditRequested = pyqtSignal(int)        # Doppelklick auf Hilfslinie (Index)
+    statusHint = pyqtSignal(str)                # kurzer Hinweis für die Statuszeile
+    measured = pyqtSignal(object)               # Messergebnis (dict, siehe core.guides.measure)
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -311,6 +399,203 @@ class LaserCanvas(QGraphicsView):
         self.scene_.addItem(self._node_sel_item)
         self.background = None
         self.scene_.selectionChanged.connect(self._on_selection)
+        # Lineale, Hilfslinien, Messen
+        self._mouse_vp = None
+        self.guides_visible = True
+        self.guide_snap = True
+        self._guide_drag = None        # {"idx": Index oder None (neu), "orient", "pos"}
+        self._guide_hover = None
+        self.rulers = [Ruler(self, "h"), Ruler(self, "v")]
+        self.rulers_visible = True
+        self.set_rulers_visible(True)
+        self._measure = None           # {"a": (x, y), "b": (x, y), "active": bool}
+        self._measure_nodes = None
+        self._measure_line = QGraphicsPathItem()
+        self._measure_line.setPen(_cosmetic(QColor("#e65100"), 1.5))
+        self._measure_line.setZValue(64)
+        self.scene_.addItem(self._measure_line)
+        self._measure_text = QGraphicsTextItem()
+        self._measure_text.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIgnoresTransformations, True)
+        self._measure_text.setZValue(65)
+        self._measure_text.setVisible(False)
+        self.scene_.addItem(self._measure_text)
+
+    # ------------------------------------------------------------ Lineale und Hilfslinien
+    def set_rulers_visible(self, on: bool):
+        self.rulers_visible = on
+        r = Ruler.SIZE if on else 0
+        self.setViewportMargins(r, r, 0, 0)
+        for ru in self.rulers:
+            ru.setVisible(on)
+        self._place_rulers()
+
+    def _place_rulers(self):
+        vp = self.viewport().geometry()
+        r = Ruler.SIZE
+        self.rulers[0].setGeometry(QRect(vp.x(), vp.y() - r, vp.width(), r))
+        self.rulers[1].setGeometry(QRect(vp.x() - r, vp.y(), r, vp.height()))
+
+    def _update_rulers(self):
+        if self.rulers_visible:
+            for ru in self.rulers:
+                ru.update()
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        self._place_rulers()
+
+    def scrollContentsBy(self, dx, dy):
+        super().scrollContentsBy(dx, dy)
+        self._update_rulers()
+
+    @property
+    def guides(self) -> list:
+        return self.project.guides if self.project is not None else []
+
+    def _guide_tol(self, px: float = 8.0) -> float:
+        return px / max(self.transform().m11(), 1e-6)
+
+    def _guide_at(self, vp_pos):
+        """Index der Hilfslinie unter dem Mauszeiger (Viewport-Koordinaten) oder None."""
+        if not self.guides_visible or not self.guides:
+            return None
+        sp = self.mapToScene(vp_pos)
+        x, y, tol = sp.x(), -sp.y(), self._guide_tol(4)
+        best, bd = None, tol
+        for i, (o, p) in enumerate(self.guides):
+            d = abs((x if o == "v" else y) - p)
+            if d <= bd:
+                best, bd = i, d
+        return best
+
+    def _guide_world(self, orient, vp_pos):
+        sp = self.mapToScene(vp_pos)
+        v = sp.x() if orient == "v" else -sp.y()
+        if self.snap_enabled:
+            v = round(v / self.snap_step) * self.snap_step
+        return float(v)
+
+    def _guide_begin(self, idx, orient, vp_pos):
+        self._guide_drag = {"idx": idx, "orient": orient, "pos": self._guide_world(orient, vp_pos),
+                            "start": QPoint(vp_pos)}
+        if not self.guides_visible:
+            self.guides_visible = True
+        self._guide_move(vp_pos)
+
+    def _guide_move(self, vp_pos):
+        d = self._guide_drag
+        d["pos"] = self._guide_world(d["orient"], vp_pos)
+        d["outside"] = not self.viewport().rect().contains(vp_pos)
+        self._mouse_vp = QPointF(vp_pos)
+        if d["outside"] and d["idx"] is None:
+            self.statusHint.emit("Neue Hilfslinie: auf die Zeichenfläche ziehen")
+        elif d["outside"]:
+            self.statusHint.emit("Hilfslinie: loslassen = entfernen")
+        elif d["orient"] == "v":
+            self.statusHint.emit(f"Senkrechte Hilfslinie bei X = {d['pos']:.2f} mm")
+        else:
+            self.statusHint.emit(f"Waagrechte Hilfslinie bei Y = {d['pos']:.2f} mm")
+        self._update_rulers()
+        self.viewport().update()
+
+    def _guide_end(self, vp_pos):
+        d = self._guide_drag
+        self._guide_drag = None
+        if self.project is None:
+            return
+        outside = not self.viewport().rect().contains(vp_pos)
+        if d["idx"] is not None and (vp_pos - d["start"]).manhattanLength() < 3:
+            self.viewport().update()                      # nur angeklickt: nicht verschieben
+            return
+        if d["idx"] is not None:
+            if outside:
+                del self.project.guides[d["idx"]]
+            else:
+                self.project.guides[d["idx"]] = (d["orient"], d["pos"])
+        elif not outside:
+            self.project.guides.append((d["orient"], d["pos"]))
+        self.viewport().update()
+        self.guidesChanged.emit()
+
+    def set_guides_visible(self, on: bool):
+        self.guides_visible = on
+        self.viewport().update()
+
+    def drawForeground(self, painter, rect):
+        super().drawForeground(painter, rect)
+        if not self.guides_visible:
+            return
+        lines = list(enumerate(self.guides))
+        d = self._guide_drag
+        if d is not None:
+            lines = [(i, g_) for i, g_ in lines if i != d["idx"]]
+            if not d.get("outside"):
+                lines.append((-1, (d["orient"], d["pos"])))
+        for i, (o, p) in lines:
+            col = QColor("#d81b60") if i == -1 else QColor("#00acc1")
+            painter.setPen(_cosmetic(col, 1, Qt.PenStyle.DashLine))
+            if o == "v":
+                painter.drawLine(QPointF(p, rect.top()), QPointF(p, rect.bottom()))
+            else:
+                painter.drawLine(QPointF(rect.left(), -p), QPointF(rect.right(), -p))
+
+    def _guide_snap_pt(self, x, y):
+        """Punkt an Hilfslinien fangen; je Achse, die keine Hilfslinie trifft, am Raster (falls an)."""
+        from ..core.guides import snap_point
+        gx = gy = None
+        if self.guide_snap and self.guides_visible and self.guides:
+            gx, gy = snap_point(x, y, self.guides, self._guide_tol())
+        if self.snap_enabled:
+            st = self.snap_step
+            x, y = round(x / st) * st, round(y / st) * st
+        return (gx if gx is not None else x), (gy if gy is not None else y)
+
+    # ------------------------------------------------------------ Messen
+    def _measure_snap(self, x, y):
+        """Messpunkt: an Knoten der Teile, sonst an Hilfslinien/Raster fangen."""
+        from ..core.edgealign import nearest_node, path_nodes
+        if self._measure_nodes is None:
+            self._measure_nodes = path_nodes([p for gi in self.graphics.values()
+                                              if gi.isVisible() and gi.item.kind == "vector"
+                                              for p in gi.item.world_paths()])
+        n = nearest_node(self._measure_nodes, x, y, self._guide_tol(10))
+        if n is not None:
+            self._snap_mark.setPos(float(n[0]), -float(n[1]))
+            self._snap_mark.setVisible(True)
+            return float(n[0]), float(n[1])
+        self._snap_mark.setVisible(False)
+        return self._guide_snap_pt(x, y)
+
+    def clear_measure(self):
+        self._measure = None
+        self._measure_nodes = None
+        self._measure_line.setPath(QPainterPath())
+        self._measure_text.setVisible(False)
+        self._snap_mark.setVisible(False)
+
+    def _measure_show(self):
+        from ..core.guides import measure
+        m = self._measure
+        (ax, ay), (bx, by) = m["a"], m["b"]
+        pp = QPainterPath()
+        pp.moveTo(ax, -ay)
+        pp.lineTo(bx, -by)
+        r = 3 * self._guide_tol(1)
+        for px, py in ((ax, ay), (bx, by)):               # kleine Querstriche an den Enden
+            pp.moveTo(px - r, -py)
+            pp.lineTo(px + r, -py)
+            pp.moveTo(px, -py - r)
+            pp.lineTo(px, -py + r)
+        self._measure_line.setPath(pp)
+        res = measure(m["a"], m["b"])
+        from ..core.i18n import tr
+        txt = tr("{0} mm  ·  ΔX {1}  ΔY {2}  ·  {3}°").format(
+            f"{res['dist']:.2f}", f"{res['dx']:.2f}", f"{res['dy']:.2f}", f"{res['angle']:.1f}")
+        self._measure_text.setHtml(f'<div style="background-color:#fff3e0; color:#bf360c; '
+                                   f'font-weight:bold;">&nbsp;{txt}&nbsp;</div>')
+        self._measure_text.setPos((ax + bx) / 2, -(ay + by) / 2)
+        self._measure_text.setVisible(True)
+        return res
 
     # ------------------------------------------------------------ Bett
     def set_bed(self, w: float, h: float):
@@ -386,11 +671,15 @@ class LaserCanvas(QGraphicsView):
         else:
             r = QRectF(0, -self.bed_h, self.bed_w, self.bed_h)
         self.fitInView(r.adjusted(-15, -15, 15, 15), Qt.AspectRatioMode.KeepAspectRatio)
+        self._update_rulers()
 
     # ------------------------------------------------------------ Objekte
     def set_project(self, project: Project):
         self.project = project
+        self._guide_drag = None
+        self.clear_measure()
         self.rebuild_all()
+        self.viewport().update()
 
     def rebuild_all(self):
         """Alle Objekte neu aufbauen (z. B. nach Rückgängig oder Projekt laden).
@@ -550,15 +839,26 @@ class LaserCanvas(QGraphicsView):
             v = self._node_snap(gi, value)
             if v is not None:
                 return v
-        if not self.snap_enabled:
+        use_guides = self.guide_snap and self.guides_visible and bool(self.guides)
+        if not self.snap_enabled and not use_guides:
             return value
         it = gi.item
         bb = it.world_bbox()
         offx, offy = bb[0] - it.x, bb[1] - it.y
         cx, cy = value.x(), -value.y()
-        st = self.snap_step
-        nx = round((cx + offx) / st) * st - offx
-        ny = round((cy + offy) / st) * st - offy
+        nx, ny = cx, cy
+        if self.snap_enabled:
+            st = self.snap_step
+            nx = round((cx + offx) / st) * st - offx
+            ny = round((cy + offy) / st) * st - offy
+        if use_guides:
+            from ..core.guides import snap_bbox
+            moved = (bb[0] - it.x + cx, bb[1] - it.y + cy, bb[2] - it.x + cx, bb[3] - it.y + cy)
+            dx, dy = snap_bbox(moved, self.guides, self._guide_tol())
+            if dx is not None:                   # Hilfslinie hat Vorrang vor dem Raster
+                nx = cx + dx
+            if dy is not None:
+                ny = cy + dy
         return QPointF(nx, -ny)
 
     # ------------------------------------------------------------ Gelaserte Bereiche
@@ -764,6 +1064,9 @@ class LaserCanvas(QGraphicsView):
     # ------------------------------------------------------------ Werkzeuge
     def set_tool(self, tool: str):
         self._cancel_draw()
+        if tool != "measure":
+            self.clear_measure()
+        self._measure_nodes = None
         self.tool = tool
         drag = QGraphicsView.DragMode.RubberBandDrag if tool == "select" else QGraphicsView.DragMode.NoDrag
         self.setDragMode(drag)
@@ -827,10 +1130,7 @@ class LaserCanvas(QGraphicsView):
         self.edgesPicked.emit(first, e, mods)
 
     def _snap_pt(self, x, y):
-        if self.snap_enabled:
-            st = self.snap_step
-            return round(x / st) * st, round(y / st) * st
-        return x, y
+        return self._guide_snap_pt(x, y)
 
     def _cancel_draw(self):
         self._draw = None
@@ -1218,6 +1518,9 @@ class LaserCanvas(QGraphicsView):
             self.scale(f, f)
             self.overlay.set_bbox(self.overlay.bb)
             self._update_nodes()
+            self._update_rulers()
+            if self._measure is not None:
+                self._measure_show()
 
     def mousePressEvent(self, e):
         # Mitte: verschieben. Rechts: verschieben beim Ziehen, Kontextmenü beim Klicken.
@@ -1232,6 +1535,12 @@ class LaserCanvas(QGraphicsView):
             x, y = sp.x(), -sp.y()
             if self.tool == "edge":
                 self._edge_click(x, y, e.modifiers())
+                return
+            if self.tool == "measure":
+                self._measure_nodes = None
+                a = self._measure_snap(x, y)
+                self._measure = {"a": a, "b": a, "active": True}
+                self._measure_show()
                 return
             if self.tool == "node":
                 n = self._node
@@ -1293,16 +1602,38 @@ class LaserCanvas(QGraphicsView):
                               "orig": [(it.x, it.y, it.scale, it.rotation) for it in items]}
                 return
             gi = self._graphic_at(e.position().toPoint())
+            if gi is None:
+                gidx = self._guide_at(e.position().toPoint())
+                if gidx is not None:
+                    self._guide_begin(gidx, self.guides[gidx][0], e.position().toPoint())
+                    return
             if gi is not None:
                 self.aboutToModify.emit("Verschieben")
             self._grab_start(gi, sp.x(), -sp.y())
         super().mousePressEvent(e)
 
     def mouseMoveEvent(self, e):
+        self._mouse_vp = e.position()
+        self._update_rulers()
+        if self._guide_drag is not None:
+            self._guide_move(e.position().toPoint())
+            return
         if self.tool != "select" and self._pan_start is None:
             sp = self.mapToScene(e.position().toPoint())
             x, y = sp.x(), -sp.y()
             self.mouseMoved.emit(x, y)
+            if self.tool == "measure":
+                b = self._measure_snap(x, y)
+                m = self._measure
+                if m is not None and m.get("active"):
+                    if e.modifiers() & Qt.KeyboardModifier.ShiftModifier:
+                        from ..core.guides import constrain_angle
+                        b = constrain_angle(m["a"], (x, y))
+                        self._snap_mark.setVisible(False)
+                    m["b"] = b
+                    res = self._measure_show()
+                    self.measured.emit(res)
+                return
             if self.tool == "edge":
                 self._edge_hover(x, y)
                 return
@@ -1340,6 +1671,17 @@ class LaserCanvas(QGraphicsView):
             return
         p = self.mapToScene(e.position().toPoint())
         self.mouseMoved.emit(p.x(), -p.y())
+        if not e.buttons() and self.tool == "select":
+            gh = self._guide_at(e.position().toPoint())
+            if gh is not None and self._graphic_at(e.position().toPoint()) is not None:
+                gh = None
+            if (gh is not None) != (self._guide_hover is not None):
+                if gh is not None:
+                    self.viewport().setCursor(Qt.CursorShape.SplitHCursor if self.guides[gh][0] == "v"
+                                              else Qt.CursorShape.SplitVCursor)
+                else:
+                    self.viewport().unsetCursor()
+            self._guide_hover = gh
         o = getattr(self, "_rb_origin", None)
         rubber = o is not None and bool(e.buttons() & Qt.MouseButton.LeftButton)
         if rubber:
@@ -1381,7 +1723,17 @@ class LaserCanvas(QGraphicsView):
         return False
 
     def mouseReleaseEvent(self, e):
+        if self._guide_drag is not None and e.button() == Qt.MouseButton.LeftButton:
+            self._rb_origin = None
+            self._guide_end(e.position().toPoint())
+            return
         if self.tool != "select" and e.button() == Qt.MouseButton.LeftButton:
+            if self.tool == "measure":
+                m = self._measure
+                if m is not None and m.get("active"):
+                    m["active"] = False
+                    self.measured.emit(self._measure_show())
+                return
             if self.tool == "node":
                 n = self._node
                 if n and n["drag"] is not None:
@@ -1418,6 +1770,11 @@ class LaserCanvas(QGraphicsView):
             return
         super().mouseReleaseEvent(e)
 
+    def leaveEvent(self, e):
+        self._mouse_vp = None
+        self._update_rulers()
+        super().leaveEvent(e)
+
     def mouseDoubleClickEvent(self, e):
         if e.button() == Qt.MouseButton.LeftButton and self.tool == "line" and self._draw:
             self._finish_line(False)
@@ -1435,6 +1792,11 @@ class LaserCanvas(QGraphicsView):
                 self.nodesEdited.emit(self._node["gi"].item.id)
             return
         if self.tool == "select":
+            if e.button() == Qt.MouseButton.LeftButton and self._graphic_at(e.position().toPoint()) is None:
+                gidx = self._guide_at(e.position().toPoint())
+                if gidx is not None:
+                    self.guideEditRequested.emit(gidx)
+                    return
             super().mouseDoubleClickEvent(e)
 
     def _drag_update(self, x, y, mods):

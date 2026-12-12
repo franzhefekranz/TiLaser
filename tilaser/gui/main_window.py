@@ -127,6 +127,10 @@ class MainWindow(QMainWindow):
         self.canvas.selectionChanged.connect(self._on_selection)
         self.canvas.itemMoved.connect(self._on_item_moved)
         self.canvas.mouseMoved.connect(lambda x, y: self.lbl_pos.setText(f"X {x:7.2f}   Y {y:7.2f} mm"))
+        self.canvas.statusHint.connect(lambda t: self.statusBar().showMessage(t, 8000))
+        self.canvas.measured.connect(self._on_measured)
+        self.canvas.guideEditRequested.connect(self.edit_guide)
+        self.canvas.guidesChanged.connect(self._guides_changed)
         self.canvas.filesDropped.connect(self.import_files)
         self.canvas.deleteRequested.connect(self.delete_selected)
         self.canvas.contextMenuRequested.connect(self._context_menu)
@@ -343,6 +347,13 @@ class MainWindow(QMainWindow):
         gen.addAction(self._act("Zahnrad…", self.gear_generator, None,
                                 "Stirnrad mit Evolventenverzahnung, optional mit passendem Gegenrad"))
         gen.addAction(self._act("Puzzle…", self.puzzle_generator, None, "Puzzle mit zufälligen Nasen"))
+        gen.addAction(self._act("Lineal-Skala…", lambda: self.scale_generator("linear"), None,
+                                "Gerade Skala mit Teilstrichen und Zahlen (Lineal, Messschieber)"))
+        gen.addAction(self._act("Kreis-Skala…", lambda: self.scale_generator("circle"), None,
+                                "Kreisskala mit Teilstrichen und Zahlen (Drehknopf, Winkelmesser, Gradscheibe)"))
+        wz.addAction(self._act("Intarsie…", self.inlay_tool, None,
+                               "Aus der ausgewählten Form ein Einlegeteil und die passende Aussparung erzeugen – "
+                               "mit Ausgleich der Schnittbreite, damit beide stramm ineinanderpassen"))
         mu = wz.addMenu("Muster in Fläche")
         mu.addAction(self._act("Biegescharnier…", lambda: self.pattern_tool("hinge"), None,
                                "Schnittmuster, mit dem sich Holz in der ausgewählten Fläche biegen lässt"))
@@ -357,6 +368,9 @@ class MainWindow(QMainWindow):
                                "Zinken an der gemeinsamen Kante zweier Teile, optional mit Dogbone-Ecken"))
         wz.addAction(self._act("Puzzle-Verbindung an Kante…", self.puzzle_joint_tool, None,
                                "Puzzle-Nasen an der gemeinsamen Kante zweier Teile, die Kante an Kante liegen"))
+        wz.addAction(self._act("Schwalbenschwanz an Kante…", self.dovetail_joint_tool, None,
+                               "Trapezförmige Schwalbenschwänze an der gemeinsamen Kante zweier Teile, die Kante an "
+                               "Kante liegen"))
         wz.addAction(self._act("Snap-Lock an Kante…", self.snap_lock_tool, None,
                                "Federnde Rastlaschen an einem Teil, passende Schlitze im anderen (Steckverbindung "
                                "im rechten Winkel ohne Leim)"))
@@ -414,6 +428,28 @@ class MainWindow(QMainWindow):
         v.addAction(self._act("Schrittweiten der Pfeiltasten…", self.nudge_steps_dialog, None,
                               "Wie weit die Pfeiltasten ausgewählte Teile verschieben: klein (Strg), mittel, groß "
                               "(Shift)"))
+        v.addSeparator()
+        self.a_rulers = self._act("Lineale", lambda: self.canvas.set_rulers_visible(self.a_rulers.isChecked()),
+                                  "Ctrl+Shift+R", "Lineale am oberen und linken Rand der Zeichenfläche – aus ihnen "
+                                                  "Hilfslinien herausziehen")
+        self.a_rulers.setCheckable(True)
+        self.a_rulers.setChecked(True)
+        v.addAction(self.a_rulers)
+        self.a_guides = self._act("Hilfslinien anzeigen", lambda: self.canvas.set_guides_visible(
+            self.a_guides.isChecked()), "Ctrl+;", "Hilfslinien ein- oder ausblenden (werden nicht gelasert)")
+        self.a_guides.setCheckable(True)
+        self.a_guides.setChecked(True)
+        v.addAction(self.a_guides)
+        self.a_guide_snap = self._act("An Hilfslinien fangen", self._toggle_guide_snap, None,
+                                      "Teile (Kanten und Mitte) und Zeichenpunkte rasten an Hilfslinien ein")
+        self.a_guide_snap.setCheckable(True)
+        self.a_guide_snap.setChecked(True)
+        v.addAction(self.a_guide_snap)
+        v.addAction(self._act("Hilfslinie hinzufügen…", self.add_guide_dialog, None,
+                              "Hilfslinie an einer genauen Stelle anlegen"))
+        v.addAction(self._act("Hilfslinien an Auswahl", self.guides_from_selection, None,
+                              "Hilfslinien an die Kanten und die Mitte der Auswahl legen"))
+        v.addAction(self._act("Alle Hilfslinien löschen", self.clear_guides))
         sm = v.addMenu("Rastermaß")
         for st in (0.5, 1.0, 5.0, 10.0):
             a = sm.addAction(f"{st:g} mm")
@@ -524,7 +560,10 @@ class MainWindow(QMainWindow):
                                    ("line", "╱", "L", "Linie/Polylinie (L): klicken, Doppelklick oder Enter beendet, "
                                                       "Klick auf Startpunkt schließt, Shift = waagrecht/senkrecht"),
                                    ("node", "◆", "N", "Knoten bearbeiten (N): ziehen = verschieben, Doppelklick auf "
-                                                      "Linie = einfügen, Entf = löschen")):
+                                                      "Linie = einfügen, Entf = löschen"),
+                                   ("measure", "📏", "M", "Messen (M): von Punkt zu Punkt ziehen – zeigt Abstand, ΔX, ΔY "
+                                                          "und Winkel; fängt an Knoten und Hilfslinien, Shift = "
+                                                          "15°-Schritte")):
             a = QAction(text, self)
             a.setToolTip(tip)
             a.setShortcut(QKeySequence(sc))
@@ -567,7 +606,7 @@ class MainWindow(QMainWindow):
             if ic is not None and not ic.isNull():
                 a.setIcon(ic)
         tool_icons = {"select": "select", "rect": "rect", "ellipse": "ellipse", "polygon": "polygon",
-                      "line": "line", "node": "node"}
+                      "line": "line", "node": "node", "measure": "measure"}
         for key, a in self.tool_actions.items():
             ic = icons.icon(tool_icons[key])
             if not ic.isNull():
@@ -795,8 +834,12 @@ class MainWindow(QMainWindow):
         spec = {"kind": "text", "template": text, "font": font, "size": dlg.size.value(),
                 "spacing": dlg.spacing.value(), "letter": dlg.letter.value(), "align": dlg.align.currentData()}
         target = dlg.layer.currentData()
-        self._insert_var_item(spec, target, "Text einfügen",
-                              {TextDialog.NEW_FILL: ("Text Gravur", "fill"), TextDialog.NEW_CUT: ("Text Kontur", "cut")})
+        from ..core.hershey import is_hershey
+        if is_hershey(font):                  # Einlinienschrift: offene Linien lassen sich nicht füllen
+            new = {TextDialog.NEW_FILL: ("Text Linie", "cut"), TextDialog.NEW_CUT: ("Text Linie", "cut")}
+        else:
+            new = {TextDialog.NEW_FILL: ("Text Gravur", "fill"), TextDialog.NEW_CUT: ("Text Kontur", "cut")}
+        self._insert_var_item(spec, target, "Text einfügen", new)
 
     def insert_barcode(self):
         dlg = BarcodeDialog(self.project, self)
@@ -1414,6 +1457,7 @@ class MainWindow(QMainWindow):
 
     def _restore(self, project: Project):
         sel = self.canvas.selected_ids()
+        project.guides = self.project.guides          # Hilfslinien gehören nicht zum Rückgängig-Verlauf
         self.project = project
         self.layers.set_project(project)            # Bedienfelder zuerst, dann die Zeichenfläche
         self.objects.set_project(project)
@@ -1645,6 +1689,63 @@ class MainWindow(QMainWindow):
         storage.save_machine(p)
         self.statusBar().showMessage(f"Pfeiltasten: Strg {p.nudge_small:g} mm, ohne {p.nudge:g} mm, Shift "
                                      f"{p.nudge_large:g} mm", 5000)
+
+    def _toggle_guide_snap(self):
+        self.canvas.guide_snap = self.a_guide_snap.isChecked()
+
+    def _guides_changed(self):
+        self.a_guides.setChecked(True)
+        self.canvas.set_guides_visible(True)
+        self.statusBar().showMessage(f"{len(self.project.guides)} Hilfslinie(n)", 3000)
+
+    def _guide_fields(self, orient="v", pos=0.0):
+        return [("orient", "Richtung", "c", orient, {"v": "Senkrecht (bei X)", "h": "Waagrecht (bei Y)"}),
+                ("pos", "Lage", "f", pos, (-10000, 10000, 2, 1, " mm"))]
+
+    def add_guide_dialog(self):
+        dlg = ParamDialog("Hilfslinie", self._guide_fields(), self.project,
+                          "Senkrechte Hilfslinie bei X oder waagrechte bei Y. Hilfslinien lassen sich auch aus den "
+                          "Linealen ziehen; zum Löschen auf ein Lineal zurückziehen.", self)
+        if dlg.exec() != ParamDialog.DialogCode.Accepted:
+            return
+        v = dlg.values()
+        self.project.guides.append((str(v["orient"]), float(v["pos"])))
+        self._guides_changed()
+
+    def edit_guide(self, idx: int):
+        if not 0 <= idx < len(self.project.guides):
+            return
+        o, p = self.project.guides[idx]
+        fields = self._guide_fields(o, p) + [("delete", "Hilfslinie löschen", "b", False, None)]
+        dlg = ParamDialog("Hilfslinie", fields, self.project, "Lage genau eingeben oder die Hilfslinie löschen.", self)
+        if dlg.exec() != ParamDialog.DialogCode.Accepted:
+            return
+        v = dlg.values()
+        if v["delete"]:
+            del self.project.guides[idx]
+        else:
+            self.project.guides[idx] = (str(v["orient"]), float(v["pos"]))
+        self._guides_changed()
+
+    def guides_from_selection(self):
+        boxes = [it.world_bbox() for it in self._selected_items()]
+        if not boxes:
+            QMessageBox.information(self, "Hilfslinien", "Bitte zuerst etwas auswählen.")
+            return
+        bb = (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes))
+        new = [("v", bb[0]), ("v", (bb[0] + bb[2]) / 2), ("v", bb[2]),
+               ("h", bb[1]), ("h", (bb[1] + bb[3]) / 2), ("h", bb[3])]
+        have = set(self.project.guides)
+        self.project.guides += [(o, round(float(p), 4)) for o, p in new if (o, round(float(p), 4)) not in have]
+        self._guides_changed()
+
+    def clear_guides(self):
+        self.project.guides.clear()
+        self._guides_changed()
+
+    def _on_measured(self, res):
+        self.statusBar().showMessage(f"Abstand {res['dist']:.3f} mm   ΔX {res['dx']:.3f}   ΔY {res['dy']:.3f}   "
+                                     f"Winkel {res['angle']:.2f}°", 30000)
 
     def _toggle_node_snap(self):
         self.canvas.node_snap = self.a_node_snap.isChecked()
@@ -1884,8 +1985,15 @@ class MainWindow(QMainWindow):
         self.statusBar().showMessage(f"Fingerzinken an {n} Kante(n) erzeugt.", 6000)
 
     def puzzle_joint_tool(self):
-        from ..core.joints import puzzle_height, puzzle_joint, sides
-        title = "Puzzle-Verbindung an Kante"
+        self._edge_knob_tool("puzzle")
+
+    def dovetail_joint_tool(self):
+        self._edge_knob_tool("dovetail")
+
+    def _edge_knob_tool(self, kind: str):
+        from ..core.joints import dovetail_joint, puzzle_height, puzzle_joint, sides
+        dove = kind == "dovetail"
+        title = "Schwalbenschwanz an Kante" if dove else "Puzzle-Verbindung an Kante"
         items = self._vector_selection()
         if len(items) != 2:
             QMessageBox.information(self, title, "Bitte genau zwei Teile auswählen, deren Kanten sich berühren.")
@@ -1900,14 +2008,27 @@ class MainWindow(QMainWindow):
             return
         where = {"left": "links", "right": "rechts", "top": "oben", "bottom": "unten"}
         who = {str(k): f"{it.name} ({i18n_tr(where[pos[k]])})" for k, it in enumerate(items)}
-        fields = [("knobs_on", "Nasen an", "c", "0", who),
-                  ("size", "Nasengröße (Kopfdurchmesser)", "f", 10.0, (2, 200, 1, 1, " mm")),
-                  ("count", "Anzahl je Kante (0 = automatisch)", "i", 0, (0, 100)),
-                  ("alternate", "Nasen abwechselnd an beiden Teilen", "b", False, None),
-                  ("clearance", "Spiel", "f", 0.0, (-1, 2, 2, 0.05, " mm")),
-                  ("tol", "Toleranz für „berühren“", "f", 0.5, (0.01, 5, 2, 0.1, " mm")),
-                  ("all", "Alle gemeinsamen Kanten (sonst nur die längste)", "b", False, None)]
-        info = ("Das gewählte Teil bekommt runde Nasen mit schmalerem Hals, das andere genau passende Aussparungen – "
+        if dove:
+            fields = [("knobs_on", "Schwalbenschwänze an", "c", "0", who),
+                      ("size", "Breite am Kopf", "f", 12.0, (2, 200, 1, 1, " mm")),
+                      ("depth", "Tiefe", "f", 8.0, (1, 200, 1, 1, " mm")),
+                      ("angle", "Flankenwinkel", "f", 15.0, (1, 44, 1, 1, " °")),
+                      ("count", "Anzahl je Kante (0 = automatisch)", "i", 0, (0, 100)),
+                      ("alternate", "Abwechselnd an beiden Teilen", "b", False, None)]
+        else:
+            fields = [("knobs_on", "Nasen an", "c", "0", who),
+                      ("size", "Nasengröße (Kopfdurchmesser)", "f", 10.0, (2, 200, 1, 1, " mm")),
+                      ("count", "Anzahl je Kante (0 = automatisch)", "i", 0, (0, 100)),
+                      ("alternate", "Nasen abwechselnd an beiden Teilen", "b", False, None)]
+        fields += [("clearance", "Spiel", "f", 0.0, (-1, 2, 2, 0.05, " mm")),
+                   ("tol", "Toleranz für „berühren“", "f", 0.5, (0.01, 5, 2, 0.1, " mm")),
+                   ("all", "Alle gemeinsamen Kanten (sonst nur die längste)", "b", False, None)]
+        info = ("Das gewählte Teil bekommt trapezförmige Schwalbenschwänze, das andere genau passende Aussparungen – "
+                "die Teile halten in der Ebene zusammen, weil der Kopf breiter ist als der Hals. Flankenwinkel: "
+                "Neigung der Seiten (10–20° sind üblich). Automatisch etwa alle 2,2 Kopfbreiten ein Schwanz. Spiel: "
+                "positiv = lockerer, negativ = strammer. Kurven der Teile werden in feine Linienzüge umgewandelt."
+                ) if dove else (
+                "Das gewählte Teil bekommt runde Nasen mit schmalerem Hals, das andere genau passende Aussparungen – "
                 "die Teile halten in der Ebene zusammen wie Puzzleteile. Automatisch etwa alle 2,5 Kopfdurchmesser "
                 "eine Nase. Spiel: positiv = lockerer (z. B. 0,1 mm), negativ = strammer; der Laser nimmt selbst "
                 "schon etwas Material weg. Kurven der Teile werden in feine Linienzüge umgewandelt.")
@@ -1921,8 +2042,13 @@ class MainWindow(QMainWindow):
         ia = [i for i, (p, _) in enumerate(wa) if p.closed]
         ib = [i for i, (p, _) in enumerate(wb) if p.closed]
         try:
-            ra, rb, n = puzzle_joint([wa[i][0].pts for i in ia], [wb[i][0].pts for i in ib], v["size"], v["count"],
-                                     v["clearance"], v["alternate"], v["tol"], v["all"])
+            pa, pb = [wa[i][0].pts for i in ia], [wb[i][0].pts for i in ib]
+            if dove:
+                ra, rb, n = dovetail_joint(pa, pb, v["size"], v["depth"], v["angle"], v["count"], v["clearance"],
+                                           v["alternate"], v["tol"], v["all"])
+            else:
+                ra, rb, n = puzzle_joint(pa, pb, v["size"], v["count"], v["clearance"], v["alternate"], v["tol"],
+                                         v["all"])
         except ValueError as e:
             QMessageBox.information(self, title, str(e))
             return
@@ -1935,8 +2061,11 @@ class MainWindow(QMainWindow):
                     new_world[i] = (g.Polyline(rr[k], True), world[i][1])
             new_ids.append(self._replace_item(it, new_world).id)
         self.canvas.select_only(new_ids)
-        self.statusBar().showMessage(f"Puzzle-Verbindung an {n} Kante(n) erzeugt (Nasen ragen "
-                                     f"{puzzle_height(v['size']):.1f} mm über die Kante).", 6000)
+        if dove:
+            self.statusBar().showMessage(f"Schwalbenschwanz an {n} Kante(n) erzeugt.", 6000)
+        else:
+            self.statusBar().showMessage(f"Puzzle-Verbindung an {n} Kante(n) erzeugt (Nasen ragen "
+                                         f"{puzzle_height(v['size']):.1f} mm über die Kante).", 6000)
 
     def snap_lock_tool(self):
         from ..core.joints import SnapSpec, sides, snap_height, snap_lock
@@ -2364,13 +2493,14 @@ class MainWindow(QMainWindow):
         if not items:
             QMessageBox.information(self, title, "Es gibt keine Teile mit geschlossenen Konturen.")
             return
-        font = default_font()
-        if not font:
-            QMessageBox.information(self, title, "Keine Schrift gefunden – die Nummern können nicht erzeugt werden.")
-            return
-        pref = next((l.id for l in self.project.layers if l.mode == "fill" and l.name == i18n_tr("Nummern")),
-                    ParamDialog.NEW_FILL)
-        fields = [("prefix", "Vorsatz (z. B. „T“ oder leer)", "s", "", 8),
+        from ..core import hershey
+        fonts = {hershey.font_id(k): lbl for k, lbl in hershey.FONTS.items() if k in ("futural", "rowmans")}
+        if default_font():
+            fonts["system"] = "Systemschrift (gefüllt)"
+        pref = next((l.id for l in self.project.layers if l.mode in ("fill", "cut") and l.name == i18n_tr("Nummern")),
+                    ParamDialog.NEW_CUT)
+        fields = [("font", "Schrift", "c", hershey.font_id("futural"), fonts),
+                  ("prefix", "Vorsatz (z. B. „T“ oder leer)", "s", "", 8),
                   ("start", "Erste Nummer", "i", 1, (0, 99999)),
                   ("same", "Gleiche Teile bekommen dieselbe Nummer", "b", True, None),
                   ("mirror", "Gespiegelte Teile gelten als gleich", "b", False, None),
@@ -2379,14 +2509,15 @@ class MainWindow(QMainWindow):
                   ("min_height", "Schrifthöhe (mindestens)", "f", 1.5, (0.3, 50, 1, 0.1, " mm")),
                   ("margin", "Abstand zum Rand", "f", 0.8, (0, 20, 1, 0.1, " mm")),
                   ("replace", "Vorhandene Nummern auf dieser Ebene ersetzen", "b", True, None),
-                  ("layer", "Ebene", "layer", None, (("fill",), pref))]
+                  ("layer", "Ebene", "layer", None, (("fill", "cut"), pref))]
         scope = i18n_tr("(Auswahl)") if self._vector_selection() else i18n_tr("(alle Teile)")
         info = (f"{len(items)} Teil(e) {scope}. Nummeriert "
                 "wird in Lesereihenfolge – Zeilen von oben nach unten, darin von links nach rechts. Gleiche Teile "
                 "werden auch gedreht erkannt. Die Nummer kommt an die Stelle mit dem meisten Platz und wird so "
                 "verkleinert, dass sie mit dem Randabstand ins Teil passt; ist selbst die Mindesthöhe zu groß, "
                 "bleibt das Teil ohne Nummer. Mit „ersetzen“ werden alte Nummern auf der gewählten Ebene in diesen "
-                "Teilen vorher entfernt.")
+                "Teilen vorher entfernt. Einlinienschrift: die Ziffern werden als einfache Linie gelasert (schnell) – "
+                "dafür eine Ebene „Schneiden“ mit wenig Leistung; eine Systemschrift braucht eine Ebene „Füllen“.")
         dlg = ParamDialog(title, fields, self.project, info, self)
         if dlg.exec() != ParamDialog.DialogCode.Accepted:
             return
@@ -2396,8 +2527,15 @@ class MainWindow(QMainWindow):
         order = reading_order(rings)
         groups = group_parts([rings[i] for i in order], v["tol"], v["mirror"]) if v["same"] else list(
             range(len(order)))
+        font = v["font"] if v["font"] != "system" else default_font()
+        single = hershey.is_hershey(font)
         self._checkpoint(title)
-        layer = self._target_layer(v["layer"], "fill", i18n_tr("Nummern"))
+        if v["layer"] in (ParamDialog.NEW_FILL, ParamDialog.NEW_CUT):    # neue Ebene passend zur Schrift
+            layer = self.project.add_layer(i18n_tr("Nummern"), mode="cut" if single else "fill")
+            if single:
+                layer.power, layer.speed = 20.0, 1500.0
+        else:
+            layer = self._target_layer(v["layer"], "cut" if single else "fill", i18n_tr("Nummern"))
         prefix = v["prefix"].strip()
         too_small, ids = [], []
         for k, i in enumerate(order):
@@ -2448,6 +2586,121 @@ class MainWindow(QMainWindow):
                 new_ids.append(it.id)
         self.canvas.select_only(new_ids)
         self.statusBar().showMessage(f"{done} Steg(e) eingefügt." if done else "Keine Innenteile gefunden.", 6000)
+
+    def inlay_tool(self):
+        from ..core.inlay import inlay_paths
+        title = "Intarsie"
+        items = [it for it in self._vector_selection() if any(p.closed for p in it.world_paths())]
+        if not items:
+            QMessageBox.information(self, title, "Bitte zuerst die Form auswählen, die eingelegt werden soll "
+                                                 "(geschlossene Kontur, z. B. ein Buchstabe oder ein Motiv).")
+            return
+        lids = {lid for it in items for lid in it.layer_ids()}
+        layer_kerf = max((self.project.layer(l).kerf for l in lids if self.project.layer(l)), default=0.0)
+        fields = [("kerf", "Schnittbreite des Lasers", "f", layer_kerf if layer_kerf > 0 else 0.15,
+                   (0, 2, 3, 0.01, " mm")),
+                  ("fit", "Passung (+ = stramm, − = Spiel)", "f", 0.0, (-1, 1, 3, 0.01, " mm")),
+                  ("mirror", "Einlegeteil spiegeln (von hinten einlegen)", "b", False, None),
+                  ("keep", "Vorlage behalten", "b", False, None),
+                  ("gap", "Abstand des Einlegeteils", "f", 10.0, (0, 500, 1, 1, " mm"))]
+        info = ("Erzeugt aus der Auswahl eine Aussparung (an der Stelle der Vorlage) und rechts daneben das "
+                "Einlegeteil. Die Linie der Aussparung liegt um die halbe Schnittbreite innen, die des Einlegeteils "
+                "um die halbe Schnittbreite außen – nach dem Schneiden haben beide das Maß der Vorlage. Passung "
+                "> 0 macht das Einlegeteil größer (stramm), < 0 kleiner. Die Schnittbreite misst man z. B. mit dem "
+                "Fokus- oder Materialtest. Wichtig: Kerf-Ausgleich der Ebene dafür auf 0 lassen, sonst wird doppelt "
+                "ausgeglichen. Spiegeln: Weil der Schnitt oben breiter ist als unten, passt ein umgedrehtes "
+                "Einlegeteil oft besser.")
+        dlg = ParamDialog(title, fields, self.project, info, self)
+        if dlg.exec() != ParamDialog.DialogCode.Accepted:
+            return
+        v = dlg.values()
+        design = [p for it in items for p in it.world_paths() if p.closed]
+        try:
+            pocket, insert = inlay_paths(design, v["kerf"], v["fit"])
+        except ValueError as e:
+            QMessageBox.information(self, title, str(e))
+            return
+        self._checkpoint(title)
+        lid = next(iter(lids))
+        bb = g.bbox_of(design)
+        if v["mirror"]:
+            cx = (bb[0] + bb[2]) / 2
+            insert = [p.transformed(g.translate(cx, 0) @ g.scale(-1, 1) @ g.translate(-cx, 0)) for p in insert]
+        dx = (bb[2] - bb[0]) + v["gap"]
+        insert = [p.transformed(g.translate(dx, 0)) for p in insert]
+        if not v["keep"]:
+            for it in items:
+                self.project.remove_item(it.id)
+                self.canvas.remove_item(it.id)
+        ids = [self._add_generated(i18n_tr("Aussparung"), [(p, lid) for p in pocket], False).id,
+               self._add_generated(i18n_tr("Einlegeteil"), [(p, lid) for p in insert], False).id]
+        self.canvas.select_only(ids)
+        msg = (f"Intarsie: Aussparung und Einlegeteil erzeugt (Schnittbreite {v['kerf']:g} mm, Passung "
+               f"{v['fit']:+g} mm).")
+        if layer_kerf > 0:
+            msg += " Achtung: Die Ebene hat einen Kerf-Ausgleich – den für diese Teile auf 0 stellen."
+        self.statusBar().showMessage(msg, 12000)
+
+    def scale_generator(self, kind: str):
+        from ..core import hershey
+        from ..core.scales import ScaleSpec, make_scale
+        title = "Lineal-Skala" if kind == "linear" else "Kreis-Skala"
+        fonts = {k: lbl for k, lbl in hershey.FONTS.items() if k in ("futural", "futuram", "rowmans", "timesr")}
+        pref = next((l.id for l in self.project.layers if l.mode == "cut" and l.name == i18n_tr("Skala")),
+                    ParamDialog.NEW_CUT)
+        if kind == "linear":
+            fields = [("length", "Länge", "f", 100.0, (1, 2000, 1, 10, " mm")),
+                      ("step", "Abstand der Teilstriche", "f", 1.0, (0.1, 100, 2, 0.5, " mm")),
+                      ("outward", "Striche nach oben", "b", True, None)]
+            mid, major, lstep = 5, 10, 10.0
+            info = ("Lineal ab der linken Kante. Beispiel Millimeter-Lineal: Abstand 1 mm, jeder 5. Strich mittellang, "
+                    "jeder 10. lang und beschriftet; „Wert je Hauptstrich“ 10 ergibt 0, 10, 20 … (mm), 1 ergibt "
+                    "0, 1, 2 … (cm).")
+        else:
+            fields = [("radius", "Radius (Grundkreis)", "f", 40.0, (2, 1000, 1, 5, " mm")),
+                      ("start", "Winkel des ersten Strichs", "f", 90.0, (-360, 360, 1, 15, " °")),
+                      ("sweep", "Überstrichener Winkel", "f", 360.0, (1, 360, 1, 15, " °")),
+                      ("divisions", "Anzahl Teilstriche", "i", 72, (1, 3600)),
+                      ("clockwise", "Im Uhrzeigersinn", "b", True, None),
+                      ("outward", "Striche nach außen", "b", True, None),
+                      ("rotate_labels", "Zahlen mitdrehen", "b", True, None)]
+            mid, major, lstep = 2, 6, 30.0
+            info = ("Kreisskala um den Mittelpunkt. Winkel 90° = oben. Beispiel Gradscheibe: 360°, 72 Teilstriche "
+                    "(alle 5°), jeder 2. mittellang, jeder 6. beschriftet mit 0, 30, 60 … Für einen Drehknopf mit "
+                    "Anschlag z. B. 270° ab 225° und Zahlen 0 … 10.")
+        fields += [("mid_every", "Jeder n-te Strich mittellang (0 = keiner)", "i", mid, (0, 1000)),
+                   ("major_every", "Jeder n-te Strich lang und beschriftet", "i", major, (1, 1000)),
+                   ("minor_len", "Länge kurzer Strich", "f", 2.0, (0.1, 100, 1, 0.5, " mm")),
+                   ("mid_len", "Länge mittlerer Strich", "f", 3.5, (0.1, 100, 1, 0.5, " mm")),
+                   ("major_len", "Länge langer Strich", "f", 5.0, (0.1, 100, 1, 0.5, " mm")),
+                   ("labels", "Zahlen an die langen Striche", "b", True, None),
+                   ("label_start", "Erster Wert", "f", 0.0, (-1e6, 1e6, 2, 1, "")),
+                   ("label_step", "Wert je Hauptstrich", "f", lstep, (-1e6, 1e6, 3, 1, "")),
+                   ("label_size", "Schriftgröße", "f", 3.0, (0.5, 100, 1, 0.5, " mm")),
+                   ("label_gap", "Abstand Strich – Zahl", "f", 1.0, (0, 50, 1, 0.5, " mm")),
+                   ("font", "Schrift", "c", "futural", fonts),
+                   ("baseline", "Grundlinie / Grundkreis zeichnen", "b", True, None),
+                   ("layer", "Ebene", "layer", None, (("cut",), pref))]
+        info += (" Striche und Zahlen sind einfache Linien – zum Gravieren auf einer Ebene „Schneiden“ mit wenig "
+                 "Leistung (eine neue Ebene „Skala“ wird mit 20 % und 1500 mm/min angelegt).")
+        dlg = ParamDialog(title, fields, self.project, info, self)
+        if dlg.exec() != ParamDialog.DialogCode.Accepted:
+            return
+        v = dlg.values()
+        spec = ScaleSpec(kind=kind, **{k: val for k, val in v.items() if k in ScaleSpec.__dataclass_fields__})
+        try:
+            polys = make_scale(spec)
+        except ValueError as e:
+            QMessageBox.information(self, title, str(e))
+            return
+        self._checkpoint(title)
+        if v["layer"] == ParamDialog.NEW_CUT or v["layer"] == ParamDialog.NEW_FILL:
+            layer = self.project.add_layer(i18n_tr("Skala"), mode="cut")
+            layer.power, layer.speed = 20.0, 1500.0
+        else:
+            layer = self._target_layer(v["layer"], "cut", i18n_tr("Skala"))
+        placed = self._place_at(polys)
+        self._add_generated(i18n_tr(title), [(p, layer.id) for p in placed])
 
     def gear_generator(self):
         from ..core.shapes_gen import gear_info, gear_pair, spur_gear
@@ -2777,7 +3030,9 @@ class MainWindow(QMainWindow):
                  "polygon": "Polygon: ziehen", "line": "Linie: klicken, Doppelklick/Enter = fertig, Esc = abbrechen",
                  "node": "Knoten: ziehen = verschieben, Anfasser ziehen = Kurve formen (Alt: einzeln), "
                          "Doppelklick = einfügen, Entf = löschen, C = Kurve, L = Linie, S = glätten, "
-                         "B = auftrennen"}
+                         "B = auftrennen",
+                 "measure": "Messen: von Punkt zu Punkt ziehen – fängt an Knoten und Hilfslinien, Shift = in "
+                            "15°-Schritten, Esc = beenden"}
         if names.get(tool):
             self.statusBar().showMessage(names[tool])
         else:
@@ -2943,7 +3198,10 @@ class MainWindow(QMainWindow):
             return
         self._checkpoint("Text auf Pfad")
         target = dlg.layer.currentData()
-        if target == TextDialog.NEW_FILL:
+        from ..core.hershey import is_hershey
+        if target in (TextDialog.NEW_FILL, TextDialog.NEW_CUT) and is_hershey(font):
+            layer = self.project.add_layer("Text Linie", mode="cut")
+        elif target == TextDialog.NEW_FILL:
             layer = self.project.add_layer("Text Gravur", mode="fill")
         elif target == TextDialog.NEW_CUT:
             layer = self.project.add_layer("Text Kontur", mode="cut")

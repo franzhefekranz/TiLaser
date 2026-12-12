@@ -21,7 +21,7 @@ from tilaser.core import patterns as pt                     # noqa: E402
 from tilaser.core.joints import (HammerSpec, KnuckleSpec, LatchSpec, SnapSpec, finger_joint,  # noqa: E402
                                  hammer_joint, spring_latch, SliderLatchSpec, slider_latch, slider_plate,
                                  slider_key,
-                                 hammer_tenon_profile, knuckle_hinge, knuckle_hole, knuckle_plate, puzzle_joint,
+                                 dovetail_joint, hammer_tenon_profile, knuckle_hinge, knuckle_hole, knuckle_plate, puzzle_joint,
                                  snap_lock, snap_tab_profile)
 from tilaser.core.shapes_gen import gear_pair, jigsaw, stencil_bridges   # noqa: E402
 from tilaser.core.text_import import default_font, text_to_polylines     # noqa: E402
@@ -103,8 +103,11 @@ def main():
     joint_types()
     surface_joint_example()
     burned_example()
+    single_line_fonts()
+    scales_example()
     hinge_types()
     puzzle_types()
+    dovetail_types()
     snap_types()
     hammer_types()
     knuckle_types()
@@ -157,6 +160,38 @@ def surface_joint_example():
         d.rectangle((ox2 + i * w * s2, oy2, ox2 + (i + 1) * w * s2, oy2 + t * s2), fill=HOLZ, outline=TEXT)
     d.text((ox2 + 45 * s2, 370), _t("zusammengesteckt (Ansicht von vorn)"), fill=TEXT, font=_font(18), anchor="mm")
     im.save(os.path.join(OUT, "zinken_flaeche.png"), optimize=True)
+
+
+def scales_example():
+    """Lineal und zwei Kreisskalen."""
+    from tilaser.core.scales import ScaleSpec, make_scale
+    im = Image.new("RGB", (1100, 420), "white")
+    d = ImageDraw.Draw(im)
+
+    def draw(polys, x0, y0, sc):
+        for p in polys:
+            pts = list(p.pts) + ([p.pts[0]] if p.closed else [])
+            d.line([(x0 + x * sc, y0 - y * sc) for x, y in pts], fill=(20, 20, 20), width=1)
+    draw(make_scale(ScaleSpec(length=120)), 40, 360, 3.0)
+    draw(make_scale(ScaleSpec(kind="circle", radius=35, divisions=72, mid_every=2, major_every=6,
+                              label_step=30)), 560, 170, 3.0)
+    draw(make_scale(ScaleSpec(kind="circle", radius=35, start=225, sweep=270, divisions=50, mid_every=0,
+                              major_every=5, label_step=1, outward=False, rotate_labels=False)), 880, 170, 3.0)
+    im.save(os.path.join(OUT, "skalen.png"))
+
+
+def single_line_fonts():
+    """Einlinienschriften: alle mitgelieferten Hershey-Schriften mit Umlauten."""
+    from tilaser.core import hershey
+    im = Image.new("RGB", (1000, 60 + 52 * len(hershey.FONTS)), "white")
+    d = ImageDraw.Draw(im)
+    sc, x0 = 4.2, 330
+    for i, (name, label) in enumerate(hershey.FONTS.items()):
+        y0 = 70 + i * 52
+        d.text((20, y0 - 14), _t(label), fill=TEXT, font=_font(17))
+        for p in hershey.text_polylines("TiLaser Größe 12,5° Nr. 42", hershey.font_id(name), 8.0):
+            d.line([(x0 + x * sc, y0 - y * sc) for x, y in p.pts], fill=(20, 20, 20), width=2)
+    im.save(os.path.join(OUT, "einlinienschriften.png"))
 
 
 def burned_example():
@@ -214,6 +249,23 @@ def puzzle_types():
                 d.polygon([(x * sc + ox, 330 - y * sc) for x, y in r], fill=col, outline=TEXT)
         d.text((ox + 40 * sc, 370), _t(label), fill=TEXT, font=_font(18), anchor="mm")
     im.save(os.path.join(OUT, "puzzle_verbindung.png"), optimize=True)
+
+
+def dovetail_types():
+    """Schwalbenschwanz: an einem Teil und abwechselnd, Teile leicht auseinandergezogen."""
+    a = [np.array([[0, 0], [80, 0], [80, 35], [0, 35.]])]
+    b = [np.array([[0, 35], [80, 35], [80, 70], [0, 70.]])]
+    im = Image.new("RGB", (900, 420), "white")
+    d = ImageDraw.Draw(im)
+    sc = 3.6
+    for i, (alt, label) in enumerate(((False, "Schwalbenschwänze an einem Teil"), (True, "Abwechselnd"))):
+        ra, rb, _ = dovetail_joint(a, b, 12, 8, 15, 0, 0.0, alt)
+        ox = 60 + i * 450
+        for rs, col, dy in ((ra, HOLZ, 0), (rb, (150, 190, 230), 6)):
+            for r in rs:
+                d.polygon([(x * sc + ox, 340 - (y + dy) * sc) for x, y in r], fill=col, outline=TEXT)
+        d.text((ox + 40 * sc, 390), _t(label), fill=TEXT, font=_font(18), anchor="mm")
+    im.save(os.path.join(OUT, "schwalbenschwanz.png"), optimize=True)
 
 
 def snap_types():

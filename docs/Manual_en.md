@@ -322,6 +322,32 @@ corner. If several parts are selected, they all move along. If you do not grab t
 applies as before (if switched on). Hold **Alt** to drag without snapping. To place whole edges together, use
 [Placing edges together](#placing-edges-together).
 
+<!-- hilfe: hilfslinien -->
+### Rulers, guides and measuring
+
+**Rulers:** At the top and left edge of the canvas, rulers show the position in mm; the graduation adapts to the
+zoom, a red mark shows the mouse position. Show/hide with *View → Rulers* (Ctrl+Shift+R).
+
+**Guides** are dashed turquoise lines used only for alignment; they are **not lasered**.
+
+- **Create:** drag out of the top ruler (horizontal line) or the left ruler (vertical line) with the mouse button
+  held. Exactly: *View → Add guide…* or *View → Guides at selection* (at the edges and centre of the selected
+  parts).
+- **Move:** grab the line with the select tool (the cursor becomes a double arrow) and drag. If *Snap to grid* is
+  on, the guide snaps to the grid.
+- **Set exactly or delete:** double-click the guide. You can also delete it by dragging it back onto a ruler;
+  *View → Delete all guides* removes all of them.
+- **Snapping:** When dragging a part, its left, right, top or bottom edge and its centre snap to guides; when
+  drawing, the points snap. Switch off with *View → Snap to guides*. Guides take precedence over the grid, node
+  snapping takes precedence over both.
+
+Guides are saved with the project. Undo does not change them.
+
+**Measure (M):** Choose the 📏 tool in the toolbar and drag from point to point. An orange line shows distance,
+ΔX, ΔY and angle (from the horizontal axis, counter-clockwise); the values are also shown in the status bar. The
+end points snap to **nodes** of the parts (orange square), otherwise to guides and the grid. **Shift** = angle in
+15° steps. The measurement stays until you measure again or leave the tool with **Esc**.
+
 <!-- hilfe: kanten-anlegen -->
 ### Placing edges together
 
@@ -382,6 +408,7 @@ piece under the mouse is used. Esc cancels, Ctrl+Z undoes the placement.
 | Polygon/star | P | Drag. Number of corners in the field below, ★ = star. |
 | Line/polyline | L | Click points. Double-click or Enter finishes, clicking the start point closes the shape, Esc cancels. Holding Shift makes the next segment strictly horizontal or vertical – whichever direction the mouse is further away from the last point. |
 | Nodes | N | Node editing, see below |
+| Measure | M | Drag from point to point: distance, ΔX, ΔY and angle, see [Rulers, guides and measuring](#rulers-guides-and-measuring) |
 
 New shapes go to the layer currently selected in the *Layers* tab. **Esc** returns to the select tool.
 
@@ -432,6 +459,16 @@ Curves from SVG, PDF, DXF, fonts and the drawing tools stay real Bézier curves 
 via “…”), size in mm, line and letter spacing, alignment and layer. New layers for text are **fill**
 (engraving) or **cut/line** by default. You can change the content of an inserted text later with right
 click → *Edit content…*.
+
+**Single-line fonts:** At the top of the font list are the fonts *Single line – Sans, Sans double, Roman, Serif,
+Script* and *Script joined*. Their letters consist of simple lines instead of outlines – the laser follows each
+stroke only once. This is many times faster than a filled font and ideal for labels, part numbers and scales.
+Such text goes on a **cut** layer (new layer "Text line") – with so little power that it only engraves and does
+not cut. Umlauts, "ß" and accented letters are included, other special characters are output as "?". The fonts
+are built in, so a project looks the same on every computer. *Text on path* and *Number parts* can use them as
+well.
+
+![Single-line fonts](screenshots/en/einlinienschriften.png)
 
 <!-- hilfe: variabler-text -->
 ### Variable text, QR code and barcode
@@ -655,6 +692,35 @@ If a part is too narrow at the edge for the knobs or the requested number of kno
 TiLaser reports this and changes nothing. Curves of the parts are converted into fine polylines. For the pieces
 of a whole jigsaw picture there is the [puzzle generator](#gear-puzzle-and-stencil-bridges).
 
+<!-- hilfe: schwalbenschwanz -->
+### Dovetail on edge
+
+Like the [puzzle joint](#puzzle-joint-on-edge), but with **trapezoidal dovetails** instead of round knobs: two
+parts lying flat edge to edge interlock; because the head of each tail is wider than its neck, they cannot be
+pulled apart in the plane. Looks more like woodworking than the puzzle knob and suits inlay bands, signs,
+frames and extending boards.
+
+1. Place the two parts edge to edge ([Placing edges together](#placing-edges-together), Alt+K).
+2. Select both parts → *Tools → Dovetail on edge…*
+3. Under **Dovetails on**, choose which part gets the tails.
+
+![Dovetails on one part and alternating](screenshots/schwalbenschwanz.png)
+
+| Setting | Effect |
+|---|---|
+| Dovetails on | Part with the tails (with *alternating*: part with the first one). On slanted edges only on the section where they fit completely into both parts |
+| Width at head | Widest point of a tail |
+| Depth | How far the tail reaches into the other part – the other part must be at least this deep |
+| Flank angle | Inclination of the sides from the perpendicular; 10–20° is usual. Larger = holds better, but the neck becomes narrower |
+| Count per edge | 0 = automatic: one tail about every 2.2 head widths |
+| Alternating on both parts | Tails alternate between one part and the other |
+| Clearance | Gap between tail and recess (half on each part). Positive = looser, negative = tighter |
+| Tolerance | How far apart the edges may be and still count as "touching" |
+| All shared edges | Otherwise only the longest shared edge is processed |
+
+If the neck would be too narrow (angle too large relative to depth) or not enough tails fit on the edge,
+TiLaser reports this and changes nothing.
+
 <!-- hilfe: snap-lock -->
 ### Snap lock on edge
 
@@ -753,6 +819,53 @@ then cut out the puzzle.
 **Stencil bridges** (*Tools → Stencil bridges…*) – for stencils where letters are cut out of a sheet:
 inner parts as in O, A, B or 8 would fall out. Select a text or shape; TiLaser lays a bridge (vertical or
 horizontal) of the set width through each inner part.
+
+<!-- hilfe: skala -->
+### Linear and circular scale
+
+*Tools → Generators → Linear scale…* and *Circular scale…* create scales with ticks and numbers – for rulers,
+calipers, knobs, protractors or degree dials. Ticks and numbers are simple lines (single-line font) and go on a
+**cut** layer with little power; a new layer "Scale" is created with 20 % and 1500 mm/min.
+
+![Linear and circular scales](screenshots/en/skalen.png)
+
+| Setting | Effect |
+|---|---|
+| Length / spacing of the ticks | Linear: total length and distance between two ticks (millimetre ruler: 1 mm) |
+| Radius, angle of the first tick, angle covered | Circle: base circle, position of the first tick (90° = top) and arc (360° = full circle) |
+| Number of ticks, clockwise | Circle: division of the arc (72 for 360° = every 5°) and direction |
+| Ticks upwards / outwards | Which side of the base line or base circle the ticks are on |
+| Every n-th tick medium / long | Rhythm of the ticks; the long ones get a number |
+| Tick lengths | short, medium, long |
+| First value, value per major tick | Labels: 0 and 10 give 0, 10, 20 …; for centimetres use 1 |
+| Font size, gap tick – number, font | Look of the numbers |
+| Rotate numbers | Circle: numbers stand with their foot towards the centre (otherwise all horizontal) |
+| Draw base line / base circle | Line from which the ticks start |
+
+<!-- hilfe: intarsie -->
+### Inlay
+
+*Tools → Inlay…* turns a selected shape (motif, letter, logo) into two parts that fit tightly into each other:
+the **pocket** in the base board (at the position of the template) and, next to it on the right, the **insert**
+made of the other wood.
+
+When cutting, the laser removes a strip of the **kerf width** – half on each side of the line. A pocket becomes
+larger and a part smaller; together the whole kerf width is missing and the insert sits loosely. TiLaser
+therefore moves the line of the pocket inwards and that of the insert outwards by half the kerf width; after
+cutting, both have exactly the size of the template. The outer corners of the insert are rounded slightly,
+because the laser rounds the inner corners of the pocket anyway. Holes in the template (e.g. in the "O") are
+taken into account.
+
+| Setting | Effect |
+|---|---|
+| Kerf width of the laser | Width of the cut in this material (diode lasers about 0.1–0.2 mm). Default: the kerf compensation of the layer, otherwise 0.15 mm |
+| Fit | 0 = exact; > 0 makes the insert larger (tight, e.g. +0.05 mm for a press fit), < 0 smaller (play, e.g. for gluing) |
+| Mirror insert | The cut is wider at the top than at the bottom. A flipped insert (inserted from the back) often fits better with its narrow side into the wide opening |
+| Keep template | Otherwise the selected shape is replaced by the pocket |
+| Distance of the insert | Distance to the right of the pocket |
+
+**Important:** Leave the kerf compensation of the layer at 0 for these parts, otherwise the compensation is
+applied twice. It is best to cut a small test piece first and adjust the fit.
 
 <!-- hilfe: knoechelscharnier -->
 ### Knuckle hinge on edge
@@ -909,6 +1022,7 @@ identical parts easy to sort and assemble.
 
 | Setting | Effect |
 |---|---|
+| Font | *Single line – Sans* (default) or *Roman*: digits as a simple line, very fast – use a "cut" layer with little power (a new layer "Numbers" is created that way: 20 %, 1500 mm/min). *System font (filled)*: outlined digits on a "fill" layer |
 | Prefix | Text before the number, e.g. “T” for T1, T2 … (empty = just the number) |
 | First number | Counting starts with this number |
 | Identical parts get the same number | Off: every part gets its own number |
@@ -1019,6 +1133,9 @@ of the file are mapped to the closest of the 32 colors – pure primary colors (
 | Inside before outside | cut | Cut holes before the outer contour so that parts do not come loose too early |
 | **Kerf compensation** | cut | Kerf in mm. Outer contours are offset outwards by half of it, holes inwards – the parts keep their size. Important for plug-in and press fits. Holes smaller than the kerf disappear; TiLaser reports this as a note when starting. |
 | **Tabs** | cut | Number of tabs per contour and tab width. The parts stay attached to the material and do not fall through the honeycomb table. Optionally only on outer contours. |
+| **Lead-in** | cut | Short straight piece in the waste before each closed contour – from outside for parts, from inside for holes. The laser is already moving when it reaches the contour; the burn-in spot lies in the waste. Typically 1–2 mm. 0 = off |
+| **Overcut** | cut | After going round, the cut continues this far past the start point. Where start and end meet, no thin bridge remains that the part hangs on. Typically 0.5–1 mm. 0 = off |
+| **Start point at a corner** | cut | Closed contours start at the nearest corner (bend of 30° or more) instead of in the middle of an edge – the small start mark is hardly visible at a corner. Round contours without corners and start points set by hand stay as they are. |
 | Z step per pass | all | Lower the focus after each pass (only with a motorized Z axis) |
 | Z offset | all | Before this layer, Z moves by the value (+ = higher), and back afterwards – e.g. to engrave slightly defocused (only with a motorized Z axis) |
 | Air assist | all | Sends M8/M9 (compressed air on/off) |
@@ -1653,11 +1770,15 @@ The cut order takes effect when *Object by object* is chosen in the machine sett
 | Generators → Box generator… | Ctrl+Shift+B | Box with finger joints ([Box generator](#box-generator)) |
 | Generators → Gear… | | Involute gear, optionally with a mating gear |
 | Generators → Puzzle… | | Puzzle with frame |
+| Generators → Linear scale… | | Straight scale with ticks and numbers ([Scales](#linear-and-circular-scale)) |
+| Generators → Circular scale… | | Circular scale for knobs, protractors, degree dials |
 | Patterns in area → Living hinge… | | Cut pattern for bending ([Patterns in an area](#patterns-in-an-area)) |
 | Patterns in area → Hole pattern / vent grille… | | Distribute holes or slots |
 | Patterns in area → Engraving pattern… | | Houndstooth, herringbone, honeycomb … as engraving |
+| Inlay… | | Insert and matching pocket with kerf compensation ([Inlay](#inlay)) |
 | Living hinge between two edges… | | Join two parts into one via a bending zone from radius and angle ([Living hinge between two edges](#living-hinge-between-two-edges)) |
 | Finger joint on edge… | | Fingers on the shared edge of two parts ([Finger joint on edge](#finger-joint-on-edge)) |
+| Dovetail on edge… | | Trapezoidal dovetails on the shared edge of two parts ([Dovetail on edge](#dovetail-on-edge)) |
 | Puzzle joint on edge… | | Puzzle knobs on the shared edge of two parts ([Puzzle joint on edge](#puzzle-joint-on-edge)) |
 | Snap lock on edge… | | Springy snap tabs on one part, slots in the other ([Snap lock on edge](#snap-lock-on-edge)) |
 | Hammer joint on edge… | | Tenons with a wedge cut in place, mortises in the other part ([Hammer joint on edge](#hammer-joint-on-edge)) |
@@ -1682,6 +1803,12 @@ The cut order takes effect when *Object by object* is chosen in the machine sett
 | Arrow key step sizes… | | How far the arrow keys move: small (Ctrl), medium, large (Shift); saved |
 | Snap to nodes | | Snap the grabbed node to nodes of other parts while dragging (Alt = without snapping) |
 | Show rubber band frame | | Always show the rubber band frame line (it is not lasered) |
+| Rulers | Ctrl+Shift+R | Show/hide the rulers at the top and left edge ([Rulers, guides and measuring](#rulers-guides-and-measuring)) |
+| Show guides | Ctrl+; | Show/hide guides (they are not lasered) |
+| Snap to guides | | Edges and centre of dragged parts as well as drawing points snap to guides |
+| Add guide… | | Guide at an exactly entered position |
+| Guides at selection | | Place guides at the edges and centre of the selection |
+| Delete all guides | | Removes all guides of the project |
 | Grid size | | Submenu: grid size 0.5 / 1 / 5 / 10 mm |
 
 <!-- hilfe: menu-maschine -->

@@ -108,6 +108,9 @@ class Layer:
     tabs: int = 0                 # Haltestege je Kontur
     tab_width: float = 0.5        # mm
     tabs_outer_only: bool = True
+    lead_in: float = 0.0          # mm Anfahrweg im Abfall vor geschlossenen Konturen (0 = aus)
+    overcut: float = 0.0          # mm Überschnitt über den Startpunkt hinaus (0 = aus)
+    corner_start: bool = False    # geschlossene Konturen an einer Ecke beginnen
     # Bild
     brightness: float = 0.0       # -100..100
     contrast: float = 0.0         # -100..100
@@ -216,6 +219,7 @@ class Project:
         self.items: list[Item] = []
         self._key_to_layer: dict[str, str] = {}
         self.vars = None              # Zustand der Platzhalter (vartext.VarState), wird bei Bedarf angelegt
+        self.guides: list[tuple[str, float]] = []     # Hilfslinien ("v", x) / ("h", y), siehe core.guides
 
     # ---------------------------------------------------------------- Ebenen
     def layer(self, layer_id: str | None) -> Layer | None:

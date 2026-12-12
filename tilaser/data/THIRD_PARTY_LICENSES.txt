@@ -47,6 +47,15 @@ Weitere Hinweise
   ISO/IEC 18004. Sein Aufbau orientiert sich an der QR-Code-Bibliothek von
   Project Nayuki (MIT-Lizenz, https://www.nayuki.io/page/qr-code-generator-library).
 * Die Code-128-Muster stammen aus der Norm ISO/IEC 15417.
+* Einlinienschriften (tilaser/data/hershey/*.jhf): Hershey-Schriften, frei
+  verwendbar unter folgender Bedingung, deren Hinweis hier mitgeliefert wird:
+    - The Hershey Fonts were originally created by Dr. A. V. Hershey while
+      working at the U. S. National Bureau of Standards.
+    - The format of the Font data in this distribution was originally created
+      by James Hurt, Cognition, Inc., 900 Technology Park Drive, Billerica,
+      MA 01821 (mit-eddie!ci-dandelion!hurt).
+  Die Dateien stammen aus der Sammlung https://github.com/kamalmostafa/hershey-fonts.
+  Umlaute und „ß“ ergänzt TiLaser beim Zeichnen selbst.
 
 Markenhinweis
 -------------
