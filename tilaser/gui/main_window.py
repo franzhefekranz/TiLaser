@@ -127,6 +127,10 @@ class MainWindow(QMainWindow):
         self.canvas.selectionChanged.connect(self._on_selection)
         self.canvas.itemMoved.connect(self._on_item_moved)
         self.canvas.mouseMoved.connect(lambda x, y: self.lbl_pos.setText(f"X {x:7.2f}   Y {y:7.2f} mm"))
+        self.canvas.statusHint.connect(lambda t: self.statusBar().showMessage(t, 8000))
+        self.canvas.measured.connect(self._on_measured)
+        self.canvas.guideEditRequested.connect(self.edit_guide)
+        self.canvas.guidesChanged.connect(self._guides_changed)
         self.canvas.filesDropped.connect(self.import_files)
         self.canvas.deleteRequested.connect(self.delete_selected)
         self.canvas.contextMenuRequested.connect(self._context_menu)
@@ -424,6 +428,28 @@ class MainWindow(QMainWindow):
         v.addAction(self._act("Schrittweiten der Pfeiltasten…", self.nudge_steps_dialog, None,
                               "Wie weit die Pfeiltasten ausgewählte Teile verschieben: klein (Strg), mittel, groß "
                               "(Shift)"))
+        v.addSeparator()
+        self.a_rulers = self._act("Lineale", lambda: self.canvas.set_rulers_visible(self.a_rulers.isChecked()),
+                                  "Ctrl+Shift+R", "Lineale am oberen und linken Rand der Zeichenfläche – aus ihnen "
+                                                  "Hilfslinien herausziehen")
+        self.a_rulers.setCheckable(True)
+        self.a_rulers.setChecked(True)
+        v.addAction(self.a_rulers)
+        self.a_guides = self._act("Hilfslinien anzeigen", lambda: self.canvas.set_guides_visible(
+            self.a_guides.isChecked()), "Ctrl+;", "Hilfslinien ein- oder ausblenden (werden nicht gelasert)")
+        self.a_guides.setCheckable(True)
+        self.a_guides.setChecked(True)
+        v.addAction(self.a_guides)
+        self.a_guide_snap = self._act("An Hilfslinien fangen", self._toggle_guide_snap, None,
+                                      "Teile (Kanten und Mitte) und Zeichenpunkte rasten an Hilfslinien ein")
+        self.a_guide_snap.setCheckable(True)
+        self.a_guide_snap.setChecked(True)
+        v.addAction(self.a_guide_snap)
+        v.addAction(self._act("Hilfslinie hinzufügen…", self.add_guide_dialog, None,
+                              "Hilfslinie an einer genauen Stelle anlegen"))
+        v.addAction(self._act("Hilfslinien an Auswahl", self.guides_from_selection, None,
+                              "Hilfslinien an die Kanten und die Mitte der Auswahl legen"))
+        v.addAction(self._act("Alle Hilfslinien löschen", self.clear_guides))
         sm = v.addMenu("Rastermaß")
         for st in (0.5, 1.0, 5.0, 10.0):
             a = sm.addAction(f"{st:g} mm")
@@ -534,7 +560,10 @@ class MainWindow(QMainWindow):
                                    ("line", "╱", "L", "Linie/Polylinie (L): klicken, Doppelklick oder Enter beendet, "
                                                       "Klick auf Startpunkt schließt, Shift = waagrecht/senkrecht"),
                                    ("node", "◆", "N", "Knoten bearbeiten (N): ziehen = verschieben, Doppelklick auf "
-                                                      "Linie = einfügen, Entf = löschen")):
+                                                      "Linie = einfügen, Entf = löschen"),
+                                   ("measure", "📏", "M", "Messen (M): von Punkt zu Punkt ziehen – zeigt Abstand, ΔX, ΔY "
+                                                          "und Winkel; fängt an Knoten und Hilfslinien, Shift = "
+                                                          "15°-Schritte")):
             a = QAction(text, self)
             a.setToolTip(tip)
             a.setShortcut(QKeySequence(sc))
@@ -577,7 +606,7 @@ class MainWindow(QMainWindow):
             if ic is not None and not ic.isNull():
                 a.setIcon(ic)
         tool_icons = {"select": "select", "rect": "rect", "ellipse": "ellipse", "polygon": "polygon",
-                      "line": "line", "node": "node"}
+                      "line": "line", "node": "node", "measure": "measure"}
         for key, a in self.tool_actions.items():
             ic = icons.icon(tool_icons[key])
             if not ic.isNull():
@@ -1428,6 +1457,7 @@ class MainWindow(QMainWindow):
 
     def _restore(self, project: Project):
         sel = self.canvas.selected_ids()
+        project.guides = self.project.guides          # Hilfslinien gehören nicht zum Rückgängig-Verlauf
         self.project = project
         self.layers.set_project(project)            # Bedienfelder zuerst, dann die Zeichenfläche
         self.objects.set_project(project)
@@ -1659,6 +1689,63 @@ class MainWindow(QMainWindow):
         storage.save_machine(p)
         self.statusBar().showMessage(f"Pfeiltasten: Strg {p.nudge_small:g} mm, ohne {p.nudge:g} mm, Shift "
                                      f"{p.nudge_large:g} mm", 5000)
+
+    def _toggle_guide_snap(self):
+        self.canvas.guide_snap = self.a_guide_snap.isChecked()
+
+    def _guides_changed(self):
+        self.a_guides.setChecked(True)
+        self.canvas.set_guides_visible(True)
+        self.statusBar().showMessage(f"{len(self.project.guides)} Hilfslinie(n)", 3000)
+
+    def _guide_fields(self, orient="v", pos=0.0):
+        return [("orient", "Richtung", "c", orient, {"v": "Senkrecht (bei X)", "h": "Waagrecht (bei Y)"}),
+                ("pos", "Lage", "f", pos, (-10000, 10000, 2, 1, " mm"))]
+
+    def add_guide_dialog(self):
+        dlg = ParamDialog("Hilfslinie", self._guide_fields(), self.project,
+                          "Senkrechte Hilfslinie bei X oder waagrechte bei Y. Hilfslinien lassen sich auch aus den "
+                          "Linealen ziehen; zum Löschen auf ein Lineal zurückziehen.", self)
+        if dlg.exec() != ParamDialog.DialogCode.Accepted:
+            return
+        v = dlg.values()
+        self.project.guides.append((str(v["orient"]), float(v["pos"])))
+        self._guides_changed()
+
+    def edit_guide(self, idx: int):
+        if not 0 <= idx < len(self.project.guides):
+            return
+        o, p = self.project.guides[idx]
+        fields = self._guide_fields(o, p) + [("delete", "Hilfslinie löschen", "b", False, None)]
+        dlg = ParamDialog("Hilfslinie", fields, self.project, "Lage genau eingeben oder die Hilfslinie löschen.", self)
+        if dlg.exec() != ParamDialog.DialogCode.Accepted:
+            return
+        v = dlg.values()
+        if v["delete"]:
+            del self.project.guides[idx]
+        else:
+            self.project.guides[idx] = (str(v["orient"]), float(v["pos"]))
+        self._guides_changed()
+
+    def guides_from_selection(self):
+        boxes = [it.world_bbox() for it in self._selected_items()]
+        if not boxes:
+            QMessageBox.information(self, "Hilfslinien", "Bitte zuerst etwas auswählen.")
+            return
+        bb = (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes))
+        new = [("v", bb[0]), ("v", (bb[0] + bb[2]) / 2), ("v", bb[2]),
+               ("h", bb[1]), ("h", (bb[1] + bb[3]) / 2), ("h", bb[3])]
+        have = set(self.project.guides)
+        self.project.guides += [(o, round(float(p), 4)) for o, p in new if (o, round(float(p), 4)) not in have]
+        self._guides_changed()
+
+    def clear_guides(self):
+        self.project.guides.clear()
+        self._guides_changed()
+
+    def _on_measured(self, res):
+        self.statusBar().showMessage(f"Abstand {res['dist']:.3f} mm   ΔX {res['dx']:.3f}   ΔY {res['dy']:.3f}   "
+                                     f"Winkel {res['angle']:.2f}°", 30000)
 
     def _toggle_node_snap(self):
         self.canvas.node_snap = self.a_node_snap.isChecked()
@@ -2943,7 +3030,9 @@ class MainWindow(QMainWindow):
                  "polygon": "Polygon: ziehen", "line": "Linie: klicken, Doppelklick/Enter = fertig, Esc = abbrechen",
                  "node": "Knoten: ziehen = verschieben, Anfasser ziehen = Kurve formen (Alt: einzeln), "
                          "Doppelklick = einfügen, Entf = löschen, C = Kurve, L = Linie, S = glätten, "
-                         "B = auftrennen"}
+                         "B = auftrennen",
+                 "measure": "Messen: von Punkt zu Punkt ziehen – fängt an Knoten und Hilfslinien, Shift = in "
+                            "15°-Schritten, Esc = beenden"}
         if names.get(tool):
             self.statusBar().showMessage(names[tool])
         else:

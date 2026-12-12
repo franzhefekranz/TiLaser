@@ -323,6 +323,33 @@ So legt man Teile Ecke an Ecke aneinander. Sind mehrere Teile ausgewählt, beweg
 Greift man das Teil nicht an einem Knoten, gilt wie bisher das Raster (falls eingeschaltet). **Alt** gedrückt
 halten = ohne Fangen ziehen. Ganze Kanten legt man mit [Kanten aneinanderlegen](#kanten-aneinanderlegen) an.
 
+<!-- hilfe: hilfslinien -->
+### Lineale, Hilfslinien und Messen
+
+**Lineale:** Am oberen und linken Rand der Zeichenfläche zeigen Lineale die Lage in mm; die Teilung passt sich
+dem Zoom an, eine rote Marke zeigt die Mausposition. Ein-/ausblenden mit *Ansicht → Lineale* (Strg+Umschalt+R).
+
+**Hilfslinien** sind gestrichelte türkise Linien, die nur zum Ausrichten dienen und **nicht gelasert** werden.
+
+- **Anlegen:** mit gedrückter Maustaste aus dem oberen Lineal ziehen (waagrechte Linie) oder aus dem linken
+  (senkrechte Linie). Genau: *Ansicht → Hilfslinie hinzufügen…* oder *Ansicht → Hilfslinien an Auswahl* (an die
+  Kanten und die Mitte der ausgewählten Teile).
+- **Verschieben:** mit dem Auswahlwerkzeug an der Linie greifen (der Mauszeiger wird zum Doppelpfeil) und ziehen.
+  Ist *Am Raster fangen* an, rastet die Hilfslinie am Raster ein.
+- **Genau einstellen oder löschen:** Doppelklick auf die Hilfslinie. Löschen geht auch, indem man sie auf ein
+  Lineal zurückzieht; *Ansicht → Alle Hilfslinien löschen* entfernt alle.
+- **Fangen:** Beim Ziehen eines Teils rasten seine linke, rechte, obere oder untere Kante und seine Mitte an
+  Hilfslinien ein; beim Zeichnen rasten die Punkte ein. Ausschalten mit *Ansicht → An Hilfslinien fangen*.
+  Hilfslinien haben Vorrang vor dem Raster, der Knotenfang hat Vorrang vor beiden.
+
+Hilfslinien werden mit dem Projekt gespeichert. Rückgängig ändert sie nicht.
+
+**Messen (M):** Das Werkzeug 📏 in der Werkzeugleiste wählen und von Punkt zu Punkt ziehen. Eine orange Linie
+zeigt Abstand, ΔX, ΔY und Winkel (gegen die waagrechte Achse, gegen den Uhrzeigersinn); die Werte stehen auch in
+der Statuszeile. Die Endpunkte rasten an **Knoten** der Teile ein (oranges Quadrat), sonst an Hilfslinien und am
+Raster. **Shift** = Winkel in 15°-Schritten. Die Messung bleibt stehen, bis man neu misst oder mit **Esc** das
+Werkzeug verlässt.
+
 <!-- hilfe: kanten-anlegen -->
 ### Kanten aneinanderlegen
 
@@ -385,6 +412,7 @@ kleine Stück unter der Maus genommen. Esc bricht ab, Strg+Z macht das Anlegen r
 | Polygon/Stern | P | Aufziehen. Eckenzahl im Feld darunter, ★ = Stern. |
 | Linie/Polylinie | L | Punkte anklicken. Doppelklick oder Enter beendet, Klick auf den Startpunkt schließt die Form, Esc bricht ab. Mit gedrückter Umschalttaste (Shift) verläuft das nächste Segment nur waagrecht oder senkrecht – je nachdem, in welche Richtung die Maus weiter vom letzten Punkt entfernt ist. |
 | Knoten | N | Knotenbearbeitung, siehe unten |
+| Messen | M | Von Punkt zu Punkt ziehen: Abstand, ΔX, ΔY und Winkel, siehe [Lineale, Hilfslinien und Messen](#lineale-hilfslinien-und-messen) |
 
 Neue Formen landen auf der gerade im Tab *Ebenen* gewählten Ebene. Mit **Esc** geht es zurück zum Auswahlwerkzeug.
 
@@ -1804,6 +1832,12 @@ Die Schnittreihenfolge wirkt, wenn in den Maschineneinstellungen *Objekt für Ob
 | Schrittweiten der Pfeiltasten… | | Wie weit die Pfeiltasten verschieben: klein (Strg), mittel, groß (Shift); wird gespeichert |
 | An Knoten fangen | | Den gegriffenen Knoten beim Ziehen an Knoten anderer Teile einrasten (Alt = ohne Fangen) |
 | Gummiband-Rahmen anzeigen | | Linie des Gummiband-Rahmens dauerhaft zeigen (wird nicht gelasert) |
+| Lineale | Strg+Umschalt+R | Lineale am oberen und linken Rand ein-/ausblenden ([Lineale, Hilfslinien und Messen](#lineale-hilfslinien-und-messen)) |
+| Hilfslinien anzeigen | Strg+; | Hilfslinien ein-/ausblenden (werden nicht gelasert) |
+| An Hilfslinien fangen | | Kanten und Mitte der gezogenen Teile sowie Zeichenpunkte rasten an Hilfslinien ein |
+| Hilfslinie hinzufügen… | | Hilfslinie an einer genau eingegebenen Stelle |
+| Hilfslinien an Auswahl | | Hilfslinien an die Kanten und die Mitte der Auswahl legen |
+| Alle Hilfslinien löschen | | Entfernt alle Hilfslinien des Projekts |
 | Rastermaß | | Untermenü: Rasterweite 0,5 / 1 / 5 / 10 mm |
 
 <!-- hilfe: menu-maschine -->

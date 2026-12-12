@@ -48,6 +48,8 @@ ICONS: dict[str, str] = {
     "node": '<path d="M3 20C5 11 8 8 12 8s7 3 9 12"/><path d="M5 8h14" stroke-width="1.2"/>'
             '<rect x="10.5" y="6.5" width="3" height="3" fill="C"/><circle cx="5" cy="8" r="1.5"/>'
             '<circle cx="19" cy="8" r="1.5"/>',
+    "measure": '<path d="M3 16.5L16.5 3 21 7.5 7.5 21z"/><path d="M7 12.5l2 2M9.5 10l1.5 1.5M12 7.5l2 2M14.5 5l1.5 '
+               '1.5"/>',
     "undo": '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
     "redo": '<path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>',
     "cut": '<circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M8.2 15L19 3M15.8 15L5 3"/>',

@@ -34,7 +34,7 @@ DIALOGS = {
 # ParamDialog nach (deutschem) Titel
 PARAM_DIALOGS = {"Biegescharnier": "muster", "Lochmuster": "muster", "Gravurmuster": "muster",
                  "Fingerzinken an Kante": "fingerzinken", "Puzzle-Verbindung an Kante": "puzzle-verbindung",
-                 "Schwalbenschwanz an Kante": "schwalbenschwanz", "Intarsie": "intarsie",
+                 "Schwalbenschwanz an Kante": "schwalbenschwanz", "Intarsie": "intarsie", "Hilfslinie": "hilfslinien",
                  "Snap-Lock an Kante": "snap-lock", "Hammerverbindung an Kante": "hammerverbindung",
                  "Schablonen-Stege": "zahnrad-puzzle",
                  "Zahnrad": "zahnrad-puzzle", "Puzzle": "zahnrad-puzzle",
@@ -55,6 +55,9 @@ ACTIONS = {
     "QR-Code / Barcode einfügen…": "variabler-text", "Variable Texte…": "variabler-text",
     "Box-Generator…": "box", "Zahnrad…": "zahnrad-puzzle", "Puzzle…": "zahnrad-puzzle",
     "Lineal-Skala…": "skala", "Kreis-Skala…": "skala", "Intarsie…": "intarsie",
+    "Schwalbenschwanz an Kante…": "schwalbenschwanz", "Lineale": "hilfslinien", "Hilfslinien anzeigen": "hilfslinien",
+    "An Hilfslinien fangen": "hilfslinien", "Hilfslinie hinzufügen…": "hilfslinien", "Hilfslinien an Auswahl": "hilfslinien",
+    "Alle Hilfslinien löschen": "hilfslinien",
     "Knöchelscharnier an Kante…": "knoechelscharnier", "Federverschluss an Kante…": "federverschluss",
     "Federriegel mit Haken…": "federriegel",
     "Biegescharnier zwischen zwei Kanten…": "biegezone", "Teile nummerieren…": "nummerieren",

@@ -16,6 +16,9 @@ the GitHub release.
   einstellbarer Passung, optional gespiegelt.
 - Neu: *Werkzeuge → Schwalbenschwanz an Kante…* – trapezförmige Schwalbenschwänze zwischen zwei Teilen, die
   Kante an Kante liegen (Breite, Tiefe, Flankenwinkel, abwechselnd, Spiel).
+- Neu: Lineale am Rand der Zeichenfläche, Hilfslinien (aus dem Lineal ziehen, genau eingeben, an Auswahl;
+  Teile und Zeichenpunkte rasten ein, werden mit dem Projekt gespeichert) und das Werkzeug *Messen* (M) für
+  Abstand, ΔX, ΔY und Winkel mit Knotenfang.
 
 ## 0.10.3
 

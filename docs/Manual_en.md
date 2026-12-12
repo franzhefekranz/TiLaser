@@ -322,6 +322,32 @@ corner. If several parts are selected, they all move along. If you do not grab t
 applies as before (if switched on). Hold **Alt** to drag without snapping. To place whole edges together, use
 [Placing edges together](#placing-edges-together).
 
+<!-- hilfe: hilfslinien -->
+### Rulers, guides and measuring
+
+**Rulers:** At the top and left edge of the canvas, rulers show the position in mm; the graduation adapts to the
+zoom, a red mark shows the mouse position. Show/hide with *View → Rulers* (Ctrl+Shift+R).
+
+**Guides** are dashed turquoise lines used only for alignment; they are **not lasered**.
+
+- **Create:** drag out of the top ruler (horizontal line) or the left ruler (vertical line) with the mouse button
+  held. Exactly: *View → Add guide…* or *View → Guides at selection* (at the edges and centre of the selected
+  parts).
+- **Move:** grab the line with the select tool (the cursor becomes a double arrow) and drag. If *Snap to grid* is
+  on, the guide snaps to the grid.
+- **Set exactly or delete:** double-click the guide. You can also delete it by dragging it back onto a ruler;
+  *View → Delete all guides* removes all of them.
+- **Snapping:** When dragging a part, its left, right, top or bottom edge and its centre snap to guides; when
+  drawing, the points snap. Switch off with *View → Snap to guides*. Guides take precedence over the grid, node
+  snapping takes precedence over both.
+
+Guides are saved with the project. Undo does not change them.
+
+**Measure (M):** Choose the 📏 tool in the toolbar and drag from point to point. An orange line shows distance,
+ΔX, ΔY and angle (from the horizontal axis, counter-clockwise); the values are also shown in the status bar. The
+end points snap to **nodes** of the parts (orange square), otherwise to guides and the grid. **Shift** = angle in
+15° steps. The measurement stays until you measure again or leave the tool with **Esc**.
+
 <!-- hilfe: kanten-anlegen -->
 ### Placing edges together
 
@@ -382,6 +408,7 @@ piece under the mouse is used. Esc cancels, Ctrl+Z undoes the placement.
 | Polygon/star | P | Drag. Number of corners in the field below, ★ = star. |
 | Line/polyline | L | Click points. Double-click or Enter finishes, clicking the start point closes the shape, Esc cancels. Holding Shift makes the next segment strictly horizontal or vertical – whichever direction the mouse is further away from the last point. |
 | Nodes | N | Node editing, see below |
+| Measure | M | Drag from point to point: distance, ΔX, ΔY and angle, see [Rulers, guides and measuring](#rulers-guides-and-measuring) |
 
 New shapes go to the layer currently selected in the *Layers* tab. **Esc** returns to the select tool.
 
@@ -1776,6 +1803,12 @@ The cut order takes effect when *Object by object* is chosen in the machine sett
 | Arrow key step sizes… | | How far the arrow keys move: small (Ctrl), medium, large (Shift); saved |
 | Snap to nodes | | Snap the grabbed node to nodes of other parts while dragging (Alt = without snapping) |
 | Show rubber band frame | | Always show the rubber band frame line (it is not lasered) |
+| Rulers | Ctrl+Shift+R | Show/hide the rulers at the top and left edge ([Rulers, guides and measuring](#rulers-guides-and-measuring)) |
+| Show guides | Ctrl+; | Show/hide guides (they are not lasered) |
+| Snap to guides | | Edges and centre of dragged parts as well as drawing points snap to guides |
+| Add guide… | | Guide at an exactly entered position |
+| Guides at selection | | Place guides at the edges and centre of the selection |
+| Delete all guides | | Removes all guides of the project |
 | Grid size | | Submenu: grid size 0.5 / 1 / 5 / 10 mm |
 
 <!-- hilfe: menu-maschine -->

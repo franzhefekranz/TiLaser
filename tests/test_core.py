@@ -2773,6 +2773,42 @@ def test_dovetail_joint():
         except ValueError:
             pass
 
+
+def test_guides_and_measure():
+    import math
+    import os
+    import tempfile
+
+    from tilaser.core import storage
+    from tilaser.core.guides import clean, constrain_angle, measure, ruler_steps, snap_bbox, snap_point
+    gs = [("v", 10.0), ("v", 50.0), ("h", 20.0)]
+    assert snap_point(10.4, 19.2, gs, 1.0) == (10.0, 20.0)
+    assert snap_point(30, 25, gs, 1.0) == (None, None)
+    # Rahmen 0..20 × 0..9: rechte Kante 20 nicht nah; Mitte 10 genau; oben 9 → 20 zu weit
+    dx, dy = snap_bbox((0.3, 0, 20.3, 9), gs, 1.0)
+    assert abs(dx + 0.3) < 1e-9 and dy is None
+    dx, dy = snap_bbox((40, 18.8, 49.5, 30), gs, 1.5)        # rechte Kante an 50, untere Kante an 20
+    assert abs(dx - 0.5) < 1e-9 and abs(dy - 1.2) < 1e-9
+    m = measure((0, 0), (3, 4))
+    assert m["dist"] == 5 and abs(m["angle"] - math.degrees(math.atan2(4, 3))) < 1e-9
+    assert measure((1, 1), (0, 1))["angle"] == 180
+    b = constrain_angle((0, 0), (10, 1))
+    assert abs(b[1]) < 1e-9 and abs(b[0] - math.hypot(10, 1)) < 1e-9
+    b = constrain_angle((0, 0), (10, 9.5))
+    assert abs(b[0] - b[1]) < 1e-9                            # 45°
+    for s in (0.05, 0.5, 3, 30, 300):
+        major, minor = ruler_steps(s)
+        assert major * s >= 60 and minor * s >= 5 and abs(major / minor - round(major / minor)) < 1e-9
+    assert clean([["v", 1], ["x", 2], ["h", "3.5"], ["h", float("nan")], "kaputt"]) == [("v", 1.0), ("h", 3.5)]
+    p = Project()
+    p.guides = [("v", 12.5), ("h", -3.0)]
+    with tempfile.TemporaryDirectory() as d:
+        f = os.path.join(d, "g.tlp")
+        storage.save_project(p, f)
+        assert storage.load_project(f).guides == [("v", 12.5), ("h", -3.0)]
+    from tilaser.core.editing import snapshot
+    assert snapshot(p).guides == p.guides
+
 if __name__ == "__main__":
     import inspect
     for name, fn in list(globals().items()):

@@ -219,6 +219,7 @@ class Project:
         self.items: list[Item] = []
         self._key_to_layer: dict[str, str] = {}
         self.vars = None              # Zustand der Platzhalter (vartext.VarState), wird bei Bedarf angelegt
+        self.guides: list[tuple[str, float]] = []     # Hilfslinien ("v", x) / ("h", y), siehe core.guides
 
     # ---------------------------------------------------------------- Ebenen
     def layer(self, layer_id: str | None) -> Layer | None:

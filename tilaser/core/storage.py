@@ -163,6 +163,8 @@ def save_project(project: Project, path: str):
     st = getattr(project, "vars", None)
     if st is not None:
         data["vars"] = st.to_dict() if hasattr(st, "to_dict") else dict(st)
+    if getattr(project, "guides", None):
+        data["guides"] = [[o, round(float(p), 4)] for o, p in project.guides]
     for it in project.items:
         d = {k: getattr(it, k) for k in ("id", "name", "kind", "img_w", "img_h", "layer_id", "x", "y",
                                          "scale", "rotation", "mirror_x")}
@@ -193,6 +195,9 @@ def load_project(path: str) -> Project:
         data = json.load(f)
     p = Project()
     p.layers = [Layer.from_dict(d) for d in data.get("layers", [])]
+    if data.get("guides"):
+        from .guides import clean
+        p.guides = clean(data["guides"])
     if data.get("vars"):
         from .vartext import VarState
         p.vars = VarState.from_dict(data["vars"])
