@@ -12,6 +12,8 @@ the GitHub release.
   lasern; in *Text einfügen*, *Text auf Pfad* und *Teile nummerieren* (dort jetzt Standard).
 - Neu: *Werkzeuge → Generatoren → Lineal-Skala…* und *Kreis-Skala…* – Teilstriche und Zahlen für Lineale,
   Drehknöpfe, Winkelmesser und Gradscheiben.
+- Neu: *Werkzeuge → Intarsie…* – Einlegeteil und Aussparung aus einer Form, mit Ausgleich der Schnittbreite und
+  einstellbarer Passung, optional gespiegelt.
 
 ## 0.10.3
 

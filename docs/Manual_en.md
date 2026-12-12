@@ -786,6 +786,31 @@ calipers, knobs, protractors or degree dials. Ticks and numbers are simple lines
 | Rotate numbers | Circle: numbers stand with their foot towards the centre (otherwise all horizontal) |
 | Draw base line / base circle | Line from which the ticks start |
 
+<!-- hilfe: intarsie -->
+### Inlay
+
+*Tools → Inlay…* turns a selected shape (motif, letter, logo) into two parts that fit tightly into each other:
+the **pocket** in the base board (at the position of the template) and, next to it on the right, the **insert**
+made of the other wood.
+
+When cutting, the laser removes a strip of the **kerf width** – half on each side of the line. A pocket becomes
+larger and a part smaller; together the whole kerf width is missing and the insert sits loosely. TiLaser
+therefore moves the line of the pocket inwards and that of the insert outwards by half the kerf width; after
+cutting, both have exactly the size of the template. The outer corners of the insert are rounded slightly,
+because the laser rounds the inner corners of the pocket anyway. Holes in the template (e.g. in the "O") are
+taken into account.
+
+| Setting | Effect |
+|---|---|
+| Kerf width of the laser | Width of the cut in this material (diode lasers about 0.1–0.2 mm). Default: the kerf compensation of the layer, otherwise 0.15 mm |
+| Fit | 0 = exact; > 0 makes the insert larger (tight, e.g. +0.05 mm for a press fit), < 0 smaller (play, e.g. for gluing) |
+| Mirror insert | The cut is wider at the top than at the bottom. A flipped insert (inserted from the back) often fits better with its narrow side into the wide opening |
+| Keep template | Otherwise the selected shape is replaced by the pocket |
+| Distance of the insert | Distance to the right of the pocket |
+
+**Important:** Leave the kerf compensation of the layer at 0 for these parts, otherwise the compensation is
+applied twice. It is best to cut a small test piece first and adjust the fit.
+
 <!-- hilfe: knoechelscharnier -->
 ### Knuckle hinge on edge
 
@@ -1694,6 +1719,7 @@ The cut order takes effect when *Object by object* is chosen in the machine sett
 | Patterns in area → Living hinge… | | Cut pattern for bending ([Patterns in an area](#patterns-in-an-area)) |
 | Patterns in area → Hole pattern / vent grille… | | Distribute holes or slots |
 | Patterns in area → Engraving pattern… | | Houndstooth, herringbone, honeycomb … as engraving |
+| Inlay… | | Insert and matching pocket with kerf compensation ([Inlay](#inlay)) |
 | Living hinge between two edges… | | Join two parts into one via a bending zone from radius and angle ([Living hinge between two edges](#living-hinge-between-two-edges)) |
 | Finger joint on edge… | | Fingers on the shared edge of two parts ([Finger joint on edge](#finger-joint-on-edge)) |
 | Puzzle joint on edge… | | Puzzle knobs on the shared edge of two parts ([Puzzle joint on edge](#puzzle-joint-on-edge)) |

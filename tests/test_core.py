@@ -2725,6 +2725,27 @@ def test_scales():
     except ValueError:
         pass
 
+
+def test_inlay():
+    from tilaser.core.inlay import inlay_paths
+    sq = g.Polyline(np.array([[0, 0], [20, 0], [20, 10], [0, 10]], float), True)
+    hole = g.Polyline(np.array([[5, 3], [8, 3], [8, 6], [5, 6]], float), True)
+    pocket, insert = inlay_paths([sq, hole], 0.2, 0.05)
+    bbs = sorted(tuple(np.round(g.bbox_of([p]), 6)) for p in pocket)
+    # Aussparung: Linie k/2 innen (Außenkontur) bzw. außen (Insel im Loch) – nach dem Schnitt Maß der Vorlage
+    assert bbs == [(0.1, 0.1, 19.9, 9.9), (4.9, 2.9, 8.1, 6.1)]
+    bbi = sorted(tuple(np.round(g.bbox_of([p]), 6)) for p in insert)
+    # Einlegeteil: Linie k/2 + Passung außen, Loch entsprechend kleiner
+    assert bbi == [(-0.15, -0.15, 20.15, 10.15), (5.15, 3.15, 7.85, 5.85)]
+    p0, i0 = inlay_paths([sq], 0.0)
+    assert np.allclose(p0[0].pts, sq.pts) and np.allclose(i0[0].pts, sq.pts)
+    for bad in (([g.Polyline(np.array([[0, 0], [1, 1]], float), False)], 0.1), ([sq], -0.1)):
+        try:
+            inlay_paths(*bad)
+            raise AssertionError("ValueError erwartet")
+        except ValueError:
+            pass
+
 if __name__ == "__main__":
     import inspect
     for name, fn in list(globals().items()):

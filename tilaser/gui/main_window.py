@@ -347,6 +347,9 @@ class MainWindow(QMainWindow):
                                 "Gerade Skala mit Teilstrichen und Zahlen (Lineal, Messschieber)"))
         gen.addAction(self._act("Kreis-Skala…", lambda: self.scale_generator("circle"), None,
                                 "Kreisskala mit Teilstrichen und Zahlen (Drehknopf, Winkelmesser, Gradscheibe)"))
+        wz.addAction(self._act("Intarsie…", self.inlay_tool, None,
+                               "Aus der ausgewählten Form ein Einlegeteil und die passende Aussparung erzeugen – "
+                               "mit Ausgleich der Schnittbreite, damit beide stramm ineinanderpassen"))
         mu = wz.addMenu("Muster in Fläche")
         mu.addAction(self._act("Biegescharnier…", lambda: self.pattern_tool("hinge"), None,
                                "Schnittmuster, mit dem sich Holz in der ausgewählten Fläche biegen lässt"))
@@ -2465,6 +2468,60 @@ class MainWindow(QMainWindow):
                 new_ids.append(it.id)
         self.canvas.select_only(new_ids)
         self.statusBar().showMessage(f"{done} Steg(e) eingefügt." if done else "Keine Innenteile gefunden.", 6000)
+
+    def inlay_tool(self):
+        from ..core.inlay import inlay_paths
+        title = "Intarsie"
+        items = [it for it in self._vector_selection() if any(p.closed for p in it.world_paths())]
+        if not items:
+            QMessageBox.information(self, title, "Bitte zuerst die Form auswählen, die eingelegt werden soll "
+                                                 "(geschlossene Kontur, z. B. ein Buchstabe oder ein Motiv).")
+            return
+        lids = {lid for it in items for lid in it.layer_ids()}
+        layer_kerf = max((self.project.layer(l).kerf for l in lids if self.project.layer(l)), default=0.0)
+        fields = [("kerf", "Schnittbreite des Lasers", "f", layer_kerf if layer_kerf > 0 else 0.15,
+                   (0, 2, 3, 0.01, " mm")),
+                  ("fit", "Passung (+ = stramm, − = Spiel)", "f", 0.0, (-1, 1, 3, 0.01, " mm")),
+                  ("mirror", "Einlegeteil spiegeln (von hinten einlegen)", "b", False, None),
+                  ("keep", "Vorlage behalten", "b", False, None),
+                  ("gap", "Abstand des Einlegeteils", "f", 10.0, (0, 500, 1, 1, " mm"))]
+        info = ("Erzeugt aus der Auswahl eine Aussparung (an der Stelle der Vorlage) und rechts daneben das "
+                "Einlegeteil. Die Linie der Aussparung liegt um die halbe Schnittbreite innen, die des Einlegeteils "
+                "um die halbe Schnittbreite außen – nach dem Schneiden haben beide das Maß der Vorlage. Passung "
+                "> 0 macht das Einlegeteil größer (stramm), < 0 kleiner. Die Schnittbreite misst man z. B. mit dem "
+                "Fokus- oder Materialtest. Wichtig: Kerf-Ausgleich der Ebene dafür auf 0 lassen, sonst wird doppelt "
+                "ausgeglichen. Spiegeln: Weil der Schnitt oben breiter ist als unten, passt ein umgedrehtes "
+                "Einlegeteil oft besser.")
+        dlg = ParamDialog(title, fields, self.project, info, self)
+        if dlg.exec() != ParamDialog.DialogCode.Accepted:
+            return
+        v = dlg.values()
+        design = [p for it in items for p in it.world_paths() if p.closed]
+        try:
+            pocket, insert = inlay_paths(design, v["kerf"], v["fit"])
+        except ValueError as e:
+            QMessageBox.information(self, title, str(e))
+            return
+        self._checkpoint(title)
+        lid = next(iter(lids))
+        bb = g.bbox_of(design)
+        if v["mirror"]:
+            cx = (bb[0] + bb[2]) / 2
+            insert = [p.transformed(g.translate(cx, 0) @ g.scale(-1, 1) @ g.translate(-cx, 0)) for p in insert]
+        dx = (bb[2] - bb[0]) + v["gap"]
+        insert = [p.transformed(g.translate(dx, 0)) for p in insert]
+        if not v["keep"]:
+            for it in items:
+                self.project.remove_item(it.id)
+                self.canvas.remove_item(it.id)
+        ids = [self._add_generated(i18n_tr("Aussparung"), [(p, lid) for p in pocket], False).id,
+               self._add_generated(i18n_tr("Einlegeteil"), [(p, lid) for p in insert], False).id]
+        self.canvas.select_only(ids)
+        msg = (f"Intarsie: Aussparung und Einlegeteil erzeugt (Schnittbreite {v['kerf']:g} mm, Passung "
+               f"{v['fit']:+g} mm).")
+        if layer_kerf > 0:
+            msg += " Achtung: Die Ebene hat einen Kerf-Ausgleich – den für diese Teile auf 0 stellen."
+        self.statusBar().showMessage(msg, 12000)
 
     def scale_generator(self, kind: str):
         from ..core import hershey

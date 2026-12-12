@@ -800,6 +800,31 @@ wird mit 20 % und 1500 mm/min angelegt.
 | Zahlen mitdrehen | Kreis: Zahlen stehen mit dem Fuß zur Mitte (sonst alle waagerecht) |
 | Grundlinie / Grundkreis zeichnen | Linie, an der die Striche ansetzen |
 
+<!-- hilfe: intarsie -->
+### Intarsie
+
+*Werkzeuge → Intarsie…* macht aus einer ausgewählten Form (Motiv, Buchstabe, Logo) zwei Teile, die stramm
+ineinanderpassen: die **Aussparung** im Grundbrett (an der Stelle der Vorlage) und rechts daneben das
+**Einlegeteil** aus dem anderen Holz.
+
+Der Laser nimmt beim Schneiden einen Streifen der **Schnittbreite** weg – je die Hälfte auf beiden Seiten der
+Linie. Eine Aussparung wird dadurch größer, ein Teil kleiner, zusammen fehlt die ganze Schnittbreite und das
+Einlegeteil sitzt locker. TiLaser versetzt deshalb die Linie der Aussparung um die halbe Schnittbreite nach
+innen und die des Einlegeteils nach außen; nach dem Schneiden haben beide genau das Maß der Vorlage. Die
+äußeren Ecken des Einlegeteils werden leicht gerundet, weil der Laser die inneren Ecken der Aussparung
+ohnehin rundet. Löcher in der Vorlage (z. B. im „O“) werden richtig mitgerechnet.
+
+| Einstellung | Wirkung |
+|---|---|
+| Schnittbreite des Lasers | Breite des Schnitts in diesem Material (Diodenlaser etwa 0,1–0,2 mm). Vorgabe: der Kerf-Ausgleich der Ebene, sonst 0,15 mm |
+| Passung | 0 = genau; > 0 macht das Einlegeteil größer (stramm, z. B. +0,05 mm für eine Presspassung), < 0 kleiner (Spiel, z. B. zum Verleimen) |
+| Einlegeteil spiegeln | Der Schnitt ist oben breiter als unten. Ein umgedrehtes Einlegeteil (von hinten eingelegt) passt mit seiner schmalen Seite in die breite Öffnung oft besser |
+| Vorlage behalten | Sonst wird die ausgewählte Form durch die Aussparung ersetzt |
+| Abstand des Einlegeteils | Abstand rechts neben der Aussparung |
+
+**Wichtig:** Den Kerf-Ausgleich der Ebene für diese Teile auf 0 lassen, sonst wird doppelt ausgeglichen.
+Am besten zuerst ein kleines Probestück schneiden und die Passung anpassen.
+
 <!-- hilfe: knoechelscharnier -->
 ### Knöchelscharnier an Kante
 
@@ -1722,6 +1747,7 @@ Die Schnittreihenfolge wirkt, wenn in den Maschineneinstellungen *Objekt für Ob
 | Muster in Fläche → Biegescharnier… | | Schnittmuster zum Biegen ([Muster in einer Fläche](#muster-in-einer-fläche)) |
 | Muster in Fläche → Lochmuster / Lüftungsgitter… | | Löcher oder Langlöcher verteilen |
 | Muster in Fläche → Gravurmuster… | | Hahnentritt, Fischgrät, Waben … als Gravur |
+| Intarsie… | | Einlegeteil und passende Aussparung mit Ausgleich der Schnittbreite ([Intarsie](#intarsie)) |
 | Biegescharnier zwischen zwei Kanten… | | Zwei Teile über eine Biegezone aus Radius und Winkel zu einem Teil verbinden ([Biegescharnier zwischen zwei Kanten](#biegescharnier-zwischen-zwei-kanten)) |
 | Fingerzinken an Kante… | | Zinken an der gemeinsamen Kante zweier Teile ([Fingerzinken an Kante](#fingerzinken-an-kante)) |
 | Puzzle-Verbindung an Kante… | | Puzzle-Nasen an der gemeinsamen Kante zweier Teile ([Puzzle-Verbindung an Kante](#puzzle-verbindung-an-kante)) |
