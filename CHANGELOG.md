@@ -6,6 +6,8 @@ the GitHub release.
 
 ## Unveröffentlicht
 
+## 0.11.0
+
 - Neu (Ebenen, Schneiden): **Anfahrweg** im Abfall, **Überschnitt** über den Startpunkt hinaus und **Startpunkt an
   einer Ecke** – saubere Schnitte ohne Startmarke mitten auf der Kante und ohne Steg am Ende.
 - Neu: **Einlinienschriften** (Hershey) – Text als einfache Linie statt Umriss, ein Vielfaches schneller zu
