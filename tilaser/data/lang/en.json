@@ -1573,5 +1573,11 @@
  "gerade in Arbeit": "in progress",
  "Zeigt während und nach dem Lasern als durchsichtigen Streifen, was schon gelasert wurde – Farbe je nach Anzahl: grün 1×, blau 2×, magenta 3×, orange 4× und öfter": "Shows during and after lasering, as a transparent stripe, what has already been lasered – color by count: green 1×, blue 2×, magenta 3×, orange 4× and more",
  "3× gelasert": "lasered 3×",
- "Object of type {0} is not JSON serializable": "Object of type {0} is not JSON serializable"
+ "Object of type {0} is not JSON serializable": "Object of type {0} is not JSON serializable",
+ "Anfahrweg: kurzes gerades Stück im Abfall (außen bei Teilen, innen bei Löchern),\nauf dem der Laser schon in Bewegung ist, wenn er die Kontur erreicht. 0 = aus": "Lead-in: short straight piece in the waste (outside for parts, inside for holes),\non which the laser is already moving when it reaches the contour. 0 = off",
+ "Überschnitt: der Schnitt läuft so weit über den Startpunkt hinaus – kein Steg\nan der Stelle, an der sich Anfang und Ende treffen. Typisch 0,5–1 mm. 0 = aus": "Overcut: the cut continues this far past the start point – no bridge\nwhere start and end meet. Typically 0.5–1 mm. 0 = off",
+ "Startpunkt an einer Ecke": "Start point at a corner",
+ "Geschlossene Konturen beginnen an der nächstgelegenen Ecke statt mitten auf\neiner Kante – die Startmarke fällt dort kaum auf. Festgelegte Startpunkte bleiben.": "Closed contours start at the nearest corner instead of in the middle of\nan edge – the start mark is hardly visible there. Start points set by hand stay.",
+ "Anfahrweg": "Lead-in",
+ "Überschnitt": "Overcut"
 }

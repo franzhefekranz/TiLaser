@@ -6,6 +6,9 @@ the GitHub release.
 
 ## Unveröffentlicht
 
+- Neu (Ebenen, Schneiden): **Anfahrweg** im Abfall, **Überschnitt** über den Startpunkt hinaus und **Startpunkt an
+  einer Ecke** – saubere Schnitte ohne Startmarke mitten auf der Kante und ohne Steg am Ende.
+
 ## 0.10.3
 
 **Fehlerbehebung (Beta).**

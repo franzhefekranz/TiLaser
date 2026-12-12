@@ -1019,6 +1019,9 @@ of the file are mapped to the closest of the 32 colors – pure primary colors (
 | Inside before outside | cut | Cut holes before the outer contour so that parts do not come loose too early |
 | **Kerf compensation** | cut | Kerf in mm. Outer contours are offset outwards by half of it, holes inwards – the parts keep their size. Important for plug-in and press fits. Holes smaller than the kerf disappear; TiLaser reports this as a note when starting. |
 | **Tabs** | cut | Number of tabs per contour and tab width. The parts stay attached to the material and do not fall through the honeycomb table. Optionally only on outer contours. |
+| **Lead-in** | cut | Short straight piece in the waste before each closed contour – from outside for parts, from inside for holes. The laser is already moving when it reaches the contour; the burn-in spot lies in the waste. Typically 1–2 mm. 0 = off |
+| **Overcut** | cut | After going round, the cut continues this far past the start point. Where start and end meet, no thin bridge remains that the part hangs on. Typically 0.5–1 mm. 0 = off |
+| **Start point at a corner** | cut | Closed contours start at the nearest corner (bend of 30° or more) instead of in the middle of an edge – the small start mark is hardly visible at a corner. Round contours without corners and start points set by hand stay as they are. |
 | Z step per pass | all | Lower the focus after each pass (only with a motorized Z axis) |
 | Z offset | all | Before this layer, Z moves by the value (+ = higher), and back afterwards – e.g. to engrave slightly defocused (only with a motorized Z axis) |
 | Air assist | all | Sends M8/M9 (compressed air on/off) |

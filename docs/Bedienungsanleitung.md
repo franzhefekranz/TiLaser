@@ -1038,6 +1038,9 @@ Rot `#ff0000`, Blau `#0000ff`) auf die gleichnamige. Sehr ähnliche Farben lande
 | Innen vor außen | Schneiden | Löcher vor der Außenkontur schneiden, damit sich Teile nicht vorher lösen |
 | **Kerf-Ausgleich** | Schneiden | Schnittbreite in mm. Außenkonturen werden um die Hälfte nach außen, Löcher nach innen versetzt – die Teile werden maßhaltig. Wichtig für Steck- und Presspassungen. Löcher, die kleiner als die Schnittbreite sind, verschwinden dabei; TiLaser meldet das beim Start als Hinweis. |
 | **Haltestege** | Schneiden | Anzahl Stege je Kontur und Stegbreite. Die Teile bleiben im Material hängen und fallen nicht durch den Wabentisch. Optional nur an Außenkonturen. |
+| **Anfahrweg** | Schneiden | Kurzes gerades Stück im Abfall vor jeder geschlossenen Kontur – bei Teilen von außen, bei Löchern von innen. Der Laser ist schon in Bewegung, wenn er die Kontur erreicht; die Einbrennstelle liegt im Abfall. Typisch 1–2 mm. 0 = aus |
+| **Überschnitt** | Schneiden | Nach dem Umlauf läuft der Schnitt so weit über den Startpunkt hinaus. Dort, wo sich Anfang und Ende treffen, bleibt dann kein dünner Steg stehen, an dem das Teil hängt. Typisch 0,5–1 mm. 0 = aus |
+| **Startpunkt an einer Ecke** | Schneiden | Geschlossene Konturen beginnen an der nächstgelegenen Ecke (Knick ab 30°) statt mitten auf einer Kante – die kleine Startmarke fällt an der Ecke kaum auf. Runde Konturen ohne Ecke und von Hand festgelegte Startpunkte bleiben, wie sie sind. |
 | Z-Schritt je Durchgang | alle | Fokus nach jedem Durchgang absenken (nur mit motorisierter Z-Achse) |
 | Z-Versatz | alle | Vor dieser Ebene fährt Z um den Wert (+ = höher), danach zurück – z. B. leicht defokussiert gravieren (nur mit motorisierter Z-Achse) |
 | Air Assist | alle | Sendet M8/M9 (Druckluft ein/aus) |
