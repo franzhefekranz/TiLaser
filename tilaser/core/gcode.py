@@ -303,6 +303,24 @@ def ordered_paths(paths: list[g.Polyline], start, inner_first: bool, by_objects:
     return out
 
 
+def _cut_runs(layer: Layer, paths: list[g.Polyline]) -> list[np.ndarray]:
+    """Brennwege der (schon sortierten) Konturen: geschlossene mit Startpunkt an der Ecke, Anfahrweg und
+    Überschnitt, falls an der Ebene eingestellt; sonst unverändert."""
+    lead, over = float(getattr(layer, "lead_in", 0.0)), float(getattr(layer, "overcut", 0.0))
+    corner = bool(getattr(layer, "corner_start", False))
+    if lead <= 0 and over <= 0 and not corner:
+        return [p.loop_pts() for p in paths]
+    from .leadin import cut_path
+    depth = g.nesting_depth(paths) if lead > 0 else [0] * len(paths)
+    out = []
+    for p, d in zip(paths, depth):
+        if not p.closed or len(p.pts) < 3:
+            out.append(p.loop_pts())
+            continue
+        out.append(cut_path(p.pts, lead, over, corner and not getattr(p, "start_fixed", False), hole=d % 2 == 1))
+    return out
+
+
 def _layer_cut(w: GWriter, layer: Layer, paths: list[g.Polyline], warnings: list[str] | None = None):
     by_obj = w.p.cut_order == "objects"
     lost: list[g.Polyline] = []
@@ -337,8 +355,8 @@ def _layer_cut(w: GWriter, layer: Layer, paths: list[g.Polyline], warnings: list
         # Jede Kontur mit allen Durchgängen fertig schneiden, erst dann zur nächsten
         w.comment(f"{passes} Durchgänge je Kontur")
         start = (w.x or 0.0, w.y or 0.0)
-        for p in ordered_paths(paths, start, layer.inner_first, by_obj):
-            pts = p.loop_pts()
+        ordered = ordered_paths(paths, start, layer.inner_first, by_obj)
+        for p, pts in zip(ordered, _cut_runs(layer, ordered)):
             for n in range(passes):
                 # offene Pfade abwechselnd vor und zurück, damit keine Leerfahrt zum Anfang nötig ist
                 w.polyline(pts if p.closed or n % 2 == 0 else pts[::-1], layer.speed, s)
@@ -349,8 +367,9 @@ def _layer_cut(w: GWriter, layer: Layer, paths: list[g.Polyline], warnings: list
         if passes > 1:
             w.comment(f"Durchgang {n + 1}/{passes}")
         start = (w.x or 0.0, w.y or 0.0)
-        for p in ordered_paths(paths, start, layer.inner_first, by_obj):
-            w.polyline(p.loop_pts(), layer.speed, s)
+        ordered = ordered_paths(paths, start, layer.inner_first, by_obj)
+        for pts in _cut_runs(layer, ordered):
+            w.polyline(pts, layer.speed, s)
         _z_between(w, layer, n)
     _z_restore(w, layer)
 

@@ -189,6 +189,15 @@ class LayerPanel(QWidget):
         self.f_tabs.setToolTip("Haltestege je Kontur: kleine Stege bleiben stehen, damit Teile nicht herausfallen. 0 = aus")
         self.f_tab_w = dspin(0.05, 10, 2, 0.1, " mm")
         self.f_tabs_outer = QCheckBox("Stege nur an Außenkonturen")
+        self.f_lead = dspin(0, 20, 2, 0.5, " mm")
+        self.f_lead.setToolTip("Anfahrweg: kurzes gerades Stück im Abfall (außen bei Teilen, innen bei Löchern),\n"
+                               "auf dem der Laser schon in Bewegung ist, wenn er die Kontur erreicht. 0 = aus")
+        self.f_over = dspin(0, 20, 2, 0.1, " mm")
+        self.f_over.setToolTip("Überschnitt: der Schnitt läuft so weit über den Startpunkt hinaus – kein Steg\n"
+                               "an der Stelle, an der sich Anfang und Ende treffen. Typisch 0,5–1 mm. 0 = aus")
+        self.f_corner = QCheckBox("Startpunkt an einer Ecke")
+        self.f_corner.setToolTip("Geschlossene Konturen beginnen an der nächstgelegenen Ecke statt mitten auf\n"
+                                 "einer Kante – die Startmarke fällt dort kaum auf. Festgelegte Startpunkte bleiben.")
         self.f_bright = dspin(-100, 100, 0, 5, "")
         self.f_contrast = dspin(-100, 100, 0, 5, "")
         self.f_gamma = dspin(0.1, 5, 2, 0.1, "")
@@ -209,7 +218,9 @@ class LayerPanel(QWidget):
                               ("overscan", "Overscan", self.f_overscan), ("bidir", "", self.f_bidir),
                               ("inner", "", self.f_inner), ("kerf", "Kerf-Ausgleich", self.f_kerf),
                               ("tabs", "Haltestege", self.f_tabs), ("tab_w", "Stegbreite", self.f_tab_w),
-                              ("tabs_outer", "", self.f_tabs_outer), ("bright", "Helligkeit", self.f_bright),
+                              ("tabs_outer", "", self.f_tabs_outer), ("lead", "Anfahrweg", self.f_lead),
+                              ("over", "Überschnitt", self.f_over), ("corner", "", self.f_corner),
+                              ("bright", "Helligkeit", self.f_bright),
                               ("contrast", "Kontrast", self.f_contrast), ("gamma", "Gamma", self.f_gamma),
                               ("z", "Z-Schritt je Durchgang", self.f_z),
                               ("zoff", "Z-Versatz", self.f_zoff),
@@ -222,7 +233,8 @@ class LayerPanel(QWidget):
         lay.addStretch(1)
 
         for w in (self.f_power, self.f_min, self.f_speed, self.f_interval, self.f_angle, self.f_overscan,
-                  self.f_kerf, self.f_tab_w, self.f_bright, self.f_contrast, self.f_gamma, self.f_z, self.f_zoff):
+                  self.f_kerf, self.f_tab_w, self.f_bright, self.f_contrast, self.f_gamma, self.f_z, self.f_zoff,
+                  self.f_lead, self.f_over):
             w.valueChanged.connect(self._commit)
         self.f_passes.valueChanged.connect(self._commit)
         self.f_tabs.valueChanged.connect(self._commit)
@@ -230,7 +242,8 @@ class LayerPanel(QWidget):
         self.f_thresh.valueChanged.connect(self._commit)
         for w in (self.f_mode, self.f_dither):
             w.currentIndexChanged.connect(self._commit)
-        for w in (self.f_cross, self.f_union, self.f_invert, self.f_bidir, self.f_inner, self.f_air, self.f_output):
+        for w in (self.f_cross, self.f_union, self.f_invert, self.f_bidir, self.f_inner, self.f_air, self.f_output,
+                  self.f_corner):
             w.toggled.connect(self._commit)
         self.f_name.editingFinished.connect(self._commit)
         self.op_combo.currentIndexChanged.connect(self._on_op)
@@ -370,6 +383,9 @@ class LayerPanel(QWidget):
         self.f_tabs.setValue(l.tabs)
         self.f_tab_w.setValue(l.tab_width)
         self.f_tabs_outer.setChecked(l.tabs_outer_only)
+        self.f_lead.setValue(getattr(l, "lead_in", 0.0))
+        self.f_over.setValue(getattr(l, "overcut", 0.0))
+        self.f_corner.setChecked(getattr(l, "corner_start", False))
         self.f_bright.setValue(l.brightness)
         self.f_contrast.setValue(l.contrast)
         self.f_gamma.setValue(l.gamma)
@@ -387,6 +403,7 @@ class LayerPanel(QWidget):
             "invert": mode == "raster", "overscan": mode == "raster",
             "bidir": mode in ("fill", "raster"), "inner": mode == "cut",
             "kerf": mode == "cut", "tabs": mode == "cut", "tab_w": mode == "cut", "tabs_outer": mode == "cut",
+            "lead": mode == "cut", "over": mode == "cut", "corner": mode == "cut",
             "bright": mode == "raster", "contrast": mode == "raster", "gamma": mode == "raster",
         }
         for key, v in vis.items():
@@ -423,6 +440,9 @@ class LayerPanel(QWidget):
         l.tabs = self.f_tabs.value()
         l.tab_width = self.f_tab_w.value()
         l.tabs_outer_only = self.f_tabs_outer.isChecked()
+        l.lead_in = self.f_lead.value()
+        l.overcut = self.f_over.value()
+        l.corner_start = self.f_corner.isChecked()
         l.brightness = self.f_bright.value()
         l.contrast = self.f_contrast.value()
         l.gamma = self.f_gamma.value()

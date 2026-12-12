@@ -16,7 +16,7 @@ from tilaser.core import sender as snd
 from tilaser.core.dxf_import import import_dxf
 from tilaser.core.fill import hatch
 from tilaser.core.gcode import MachineProfile, frame_gcode, generate
-from tilaser.core.model import Project
+from tilaser.core.model import Item, Project, VectorPath
 from tilaser.core.storage import load_project, save_project
 from tilaser.core.svg_import import import_svg, parse_path_d
 from tilaser.core.text_import import default_font, text_to_polylines
@@ -2639,6 +2639,41 @@ def test_save_project_numpy_bools():
     data = json.load(open(path, encoding="utf-8"))
     assert data["items"][0]["paths"][0]["closed"] is True and data["items"][0]["mirror_x"] is False
     assert len(storage.load_project(path).items[0].paths) == len(out)
+
+
+def test_lead_in_overcut_corner():
+    from tilaser.core.leadin import corner_indices, cut_path, start_at_corner
+    sq = np.array([[0, 0], [10, 0], [10, 10], [0, 10]], float)
+    assert corner_indices(sq).tolist() == [0, 1, 2, 3]
+    circle = np.c_[np.cos(np.linspace(0, 2 * np.pi, 64, endpoint=False)), np.sin(np.linspace(0, 2 * np.pi, 64,
+                                                                                            endpoint=False))]
+    assert len(corner_indices(circle)) == 0 and np.allclose(start_at_corner(circle), circle)   # Kreis: bleibt
+    mid = np.array([[4, 0], [10, 0], [10, 10], [0, 10], [0, 0]], float)                       # Start auf der Kante
+    assert np.allclose(start_at_corner(mid)[0], [0, 0])                                         # nächste Ecke
+    # Anfahrweg außen (Teil) bzw. innen (Loch), Überschnitt 1 mm entlang der ersten Kante
+    run = cut_path(sq, lead_in=2, overcut=1)
+    assert np.allclose(run[0], [-np.sqrt(2), -np.sqrt(2)]) and np.allclose(run[1], [0, 0])
+    assert np.allclose(run[-1], [1, 0]) and np.allclose(run[-2], [0, 0])
+    assert np.allclose(cut_path(sq, lead_in=2, hole=True)[0], [np.sqrt(2), np.sqrt(2)])
+    assert np.allclose(cut_path(sq[[0, 3, 2, 1]], lead_in=2)[0], [-np.sqrt(2), -np.sqrt(2)])    # Umlaufsinn egal
+    assert np.allclose(cut_path(sq), np.vstack([sq, sq[:1]]))                                   # alles aus
+    # im G-Code: Ebene mit Anfahrweg/Überschnitt, Teil mit Loch
+    pr = Project()
+    lay = pr.add_layer("S", mode="cut")
+    lay.lead_in, lay.overcut, lay.corner_start = 1.0, 0.5, True
+    outer = g.Polyline(np.array([[20, 20], [60, 20], [60, 50], [20, 50]], float), True)
+    hole = g.Polyline(np.array([[30, 30], [40, 30], [40, 40], [30, 40]], float), True)
+    it = Item(id="I1", name="t", kind="vector")
+    it.paths = [VectorPath(outer, lay.id), VectorPath(hole, lay.id)]
+    pr.items.append(it)
+    res = generate(pr, MachineProfile())
+    segs = np.vstack([b for _, b in res.burn])
+    pts = segs.reshape(-1, 2)
+    assert pts[:, 0].min() < 20 - 0.5 and pts[:, 1].min() < 20 - 0.5                           # Anfahrweg außen
+    inside_hole = (pts[:, 0] > 30.5) & (pts[:, 0] < 39.5) & (pts[:, 1] > 30.5) & (pts[:, 1] < 39.5)
+    assert inside_hole.any()                                                                    # Loch: von innen
+    total = float(np.hypot(*(segs[:, 1] - segs[:, 0]).T).sum())
+    assert abs(total - (140 + 40 + 2 * (1.0 + 0.5))) < 1e-6
 
 if __name__ == "__main__":
     import inspect
