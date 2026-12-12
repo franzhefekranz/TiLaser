@@ -53,6 +53,7 @@ ACTIONS = {
     "Bild nachzeichnen…": "nachzeichnen", "Materialtest…": "materialtest", "Text auf Pfad…": "text-auf-pfad",
     "QR-Code / Barcode einfügen…": "variabler-text", "Variable Texte…": "variabler-text",
     "Box-Generator…": "box", "Zahnrad…": "zahnrad-puzzle", "Puzzle…": "zahnrad-puzzle",
+    "Lineal-Skala…": "skala", "Kreis-Skala…": "skala",
     "Knöchelscharnier an Kante…": "knoechelscharnier", "Federverschluss an Kante…": "federverschluss",
     "Federriegel mit Haken…": "federriegel",
     "Biegescharnier zwischen zwei Kanten…": "biegezone", "Teile nummerieren…": "nummerieren",

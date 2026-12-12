@@ -10,6 +10,8 @@ the GitHub release.
   einer Ecke** – saubere Schnitte ohne Startmarke mitten auf der Kante und ohne Steg am Ende.
 - Neu: **Einlinienschriften** (Hershey) – Text als einfache Linie statt Umriss, ein Vielfaches schneller zu
   lasern; in *Text einfügen*, *Text auf Pfad* und *Teile nummerieren* (dort jetzt Standard).
+- Neu: *Werkzeuge → Generatoren → Lineal-Skala…* und *Kreis-Skala…* – Teilstriche und Zahlen für Lineale,
+  Drehknöpfe, Winkelmesser und Gradscheiben.
 
 ## 0.10.3
 

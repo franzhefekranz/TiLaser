@@ -343,6 +343,10 @@ class MainWindow(QMainWindow):
         gen.addAction(self._act("Zahnrad…", self.gear_generator, None,
                                 "Stirnrad mit Evolventenverzahnung, optional mit passendem Gegenrad"))
         gen.addAction(self._act("Puzzle…", self.puzzle_generator, None, "Puzzle mit zufälligen Nasen"))
+        gen.addAction(self._act("Lineal-Skala…", lambda: self.scale_generator("linear"), None,
+                                "Gerade Skala mit Teilstrichen und Zahlen (Lineal, Messschieber)"))
+        gen.addAction(self._act("Kreis-Skala…", lambda: self.scale_generator("circle"), None,
+                                "Kreisskala mit Teilstrichen und Zahlen (Drehknopf, Winkelmesser, Gradscheibe)"))
         mu = wz.addMenu("Muster in Fläche")
         mu.addAction(self._act("Biegescharnier…", lambda: self.pattern_tool("hinge"), None,
                                "Schnittmuster, mit dem sich Holz in der ausgewählten Fläche biegen lässt"))
@@ -2461,6 +2465,67 @@ class MainWindow(QMainWindow):
                 new_ids.append(it.id)
         self.canvas.select_only(new_ids)
         self.statusBar().showMessage(f"{done} Steg(e) eingefügt." if done else "Keine Innenteile gefunden.", 6000)
+
+    def scale_generator(self, kind: str):
+        from ..core import hershey
+        from ..core.scales import ScaleSpec, make_scale
+        title = "Lineal-Skala" if kind == "linear" else "Kreis-Skala"
+        fonts = {k: lbl for k, lbl in hershey.FONTS.items() if k in ("futural", "futuram", "rowmans", "timesr")}
+        pref = next((l.id for l in self.project.layers if l.mode == "cut" and l.name == i18n_tr("Skala")),
+                    ParamDialog.NEW_CUT)
+        if kind == "linear":
+            fields = [("length", "Länge", "f", 100.0, (1, 2000, 1, 10, " mm")),
+                      ("step", "Abstand der Teilstriche", "f", 1.0, (0.1, 100, 2, 0.5, " mm")),
+                      ("outward", "Striche nach oben", "b", True, None)]
+            mid, major, lstep = 5, 10, 10.0
+            info = ("Lineal ab der linken Kante. Beispiel Millimeter-Lineal: Abstand 1 mm, jeder 5. Strich mittellang, "
+                    "jeder 10. lang und beschriftet; „Wert je Hauptstrich“ 10 ergibt 0, 10, 20 … (mm), 1 ergibt "
+                    "0, 1, 2 … (cm).")
+        else:
+            fields = [("radius", "Radius (Grundkreis)", "f", 40.0, (2, 1000, 1, 5, " mm")),
+                      ("start", "Winkel des ersten Strichs", "f", 90.0, (-360, 360, 1, 15, " °")),
+                      ("sweep", "Überstrichener Winkel", "f", 360.0, (1, 360, 1, 15, " °")),
+                      ("divisions", "Anzahl Teilstriche", "i", 72, (1, 3600)),
+                      ("clockwise", "Im Uhrzeigersinn", "b", True, None),
+                      ("outward", "Striche nach außen", "b", True, None),
+                      ("rotate_labels", "Zahlen mitdrehen", "b", True, None)]
+            mid, major, lstep = 2, 6, 30.0
+            info = ("Kreisskala um den Mittelpunkt. Winkel 90° = oben. Beispiel Gradscheibe: 360°, 72 Teilstriche "
+                    "(alle 5°), jeder 2. mittellang, jeder 6. beschriftet mit 0, 30, 60 … Für einen Drehknopf mit "
+                    "Anschlag z. B. 270° ab 225° und Zahlen 0 … 10.")
+        fields += [("mid_every", "Jeder n-te Strich mittellang (0 = keiner)", "i", mid, (0, 1000)),
+                   ("major_every", "Jeder n-te Strich lang und beschriftet", "i", major, (1, 1000)),
+                   ("minor_len", "Länge kurzer Strich", "f", 2.0, (0.1, 100, 1, 0.5, " mm")),
+                   ("mid_len", "Länge mittlerer Strich", "f", 3.5, (0.1, 100, 1, 0.5, " mm")),
+                   ("major_len", "Länge langer Strich", "f", 5.0, (0.1, 100, 1, 0.5, " mm")),
+                   ("labels", "Zahlen an die langen Striche", "b", True, None),
+                   ("label_start", "Erster Wert", "f", 0.0, (-1e6, 1e6, 2, 1, "")),
+                   ("label_step", "Wert je Hauptstrich", "f", lstep, (-1e6, 1e6, 3, 1, "")),
+                   ("label_size", "Schriftgröße", "f", 3.0, (0.5, 100, 1, 0.5, " mm")),
+                   ("label_gap", "Abstand Strich – Zahl", "f", 1.0, (0, 50, 1, 0.5, " mm")),
+                   ("font", "Schrift", "c", "futural", fonts),
+                   ("baseline", "Grundlinie / Grundkreis zeichnen", "b", True, None),
+                   ("layer", "Ebene", "layer", None, (("cut",), pref))]
+        info += (" Striche und Zahlen sind einfache Linien – zum Gravieren auf einer Ebene „Schneiden“ mit wenig "
+                 "Leistung (eine neue Ebene „Skala“ wird mit 20 % und 1500 mm/min angelegt).")
+        dlg = ParamDialog(title, fields, self.project, info, self)
+        if dlg.exec() != ParamDialog.DialogCode.Accepted:
+            return
+        v = dlg.values()
+        spec = ScaleSpec(kind=kind, **{k: val for k, val in v.items() if k in ScaleSpec.__dataclass_fields__})
+        try:
+            polys = make_scale(spec)
+        except ValueError as e:
+            QMessageBox.information(self, title, str(e))
+            return
+        self._checkpoint(title)
+        if v["layer"] == ParamDialog.NEW_CUT or v["layer"] == ParamDialog.NEW_FILL:
+            layer = self.project.add_layer(i18n_tr("Skala"), mode="cut")
+            layer.power, layer.speed = 20.0, 1500.0
+        else:
+            layer = self._target_layer(v["layer"], "cut", i18n_tr("Skala"))
+        placed = self._place_at(polys)
+        self._add_generated(i18n_tr(title), [(p, layer.id) for p in placed])
 
     def gear_generator(self):
         from ..core.shapes_gen import gear_info, gear_pair, spur_gear

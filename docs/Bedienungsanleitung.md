@@ -777,6 +777,29 @@ Platte ausgeschnitten werden: Innenteile wie im O, A, B oder 8 würden herausfal
 auswählen; TiLaser legt durch jedes Innenteil einen Steg (senkrecht oder waagerecht) der eingestellten
 Breite.
 
+<!-- hilfe: skala -->
+### Lineal- und Kreis-Skala
+
+*Werkzeuge → Generatoren → Lineal-Skala…* und *Kreis-Skala…* erzeugen Skalen mit Teilstrichen und Zahlen –
+für Lineale, Messschieber, Drehknöpfe, Winkelmesser oder Gradscheiben. Striche und Zahlen sind einfache
+Linien (Einlinienschrift) und kommen auf eine Ebene **Schneiden** mit wenig Leistung; eine neue Ebene „Skala“
+wird mit 20 % und 1500 mm/min angelegt.
+
+![Lineal- und Kreisskalen](screenshots/skalen.png)
+
+| Einstellung | Wirkung |
+|---|---|
+| Länge / Abstand der Teilstriche | Lineal: Gesamtlänge und Abstand zweier Striche (Millimeter-Lineal: 1 mm) |
+| Radius, Winkel des ersten Strichs, überstrichener Winkel | Kreis: Grundkreis, Lage des ersten Strichs (90° = oben) und Bogen (360° = voller Kreis) |
+| Anzahl Teilstriche, Im Uhrzeigersinn | Kreis: Teilung des Bogens (72 bei 360° = alle 5°) und Laufrichtung |
+| Striche nach oben / außen | Auf welcher Seite der Grundlinie bzw. des Grundkreises die Striche stehen |
+| Jeder n-te Strich mittellang / lang | Rhythmus der Striche; die langen bekommen eine Zahl |
+| Längen der Striche | kurz, mittel, lang |
+| Erster Wert, Wert je Hauptstrich | Beschriftung: 0 und 10 ergibt 0, 10, 20 …; für Zentimeter Wert 1 |
+| Schriftgröße, Abstand Strich – Zahl, Schrift | Aussehen der Zahlen |
+| Zahlen mitdrehen | Kreis: Zahlen stehen mit dem Fuß zur Mitte (sonst alle waagerecht) |
+| Grundlinie / Grundkreis zeichnen | Linie, an der die Striche ansetzen |
+
 <!-- hilfe: knoechelscharnier -->
 ### Knöchelscharnier an Kante
 
@@ -1694,6 +1717,8 @@ Die Schnittreihenfolge wirkt, wenn in den Maschineneinstellungen *Objekt für Ob
 | Generatoren → Box-Generator… | Strg+Umschalt+B | Kasten mit Fingerzinken ([Box-Generator](#box-generator)) |
 | Generatoren → Zahnrad… | | Evolventen-Zahnrad, optional mit Gegenrad |
 | Generatoren → Puzzle… | | Puzzle mit Rahmen |
+| Generatoren → Lineal-Skala… | | Gerade Skala mit Teilstrichen und Zahlen ([Skalen](#lineal--und-kreis-skala)) |
+| Generatoren → Kreis-Skala… | | Kreisskala für Drehknöpfe, Winkelmesser, Gradscheiben |
 | Muster in Fläche → Biegescharnier… | | Schnittmuster zum Biegen ([Muster in einer Fläche](#muster-in-einer-fläche)) |
 | Muster in Fläche → Lochmuster / Lüftungsgitter… | | Löcher oder Langlöcher verteilen |
 | Muster in Fläche → Gravurmuster… | | Hahnentritt, Fischgrät, Waben … als Gravur |

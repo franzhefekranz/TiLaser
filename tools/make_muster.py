@@ -104,6 +104,7 @@ def main():
     surface_joint_example()
     burned_example()
     single_line_fonts()
+    scales_example()
     hinge_types()
     puzzle_types()
     snap_types()
@@ -158,6 +159,24 @@ def surface_joint_example():
         d.rectangle((ox2 + i * w * s2, oy2, ox2 + (i + 1) * w * s2, oy2 + t * s2), fill=HOLZ, outline=TEXT)
     d.text((ox2 + 45 * s2, 370), _t("zusammengesteckt (Ansicht von vorn)"), fill=TEXT, font=_font(18), anchor="mm")
     im.save(os.path.join(OUT, "zinken_flaeche.png"), optimize=True)
+
+
+def scales_example():
+    """Lineal und zwei Kreisskalen."""
+    from tilaser.core.scales import ScaleSpec, make_scale
+    im = Image.new("RGB", (1100, 420), "white")
+    d = ImageDraw.Draw(im)
+
+    def draw(polys, x0, y0, sc):
+        for p in polys:
+            pts = list(p.pts) + ([p.pts[0]] if p.closed else [])
+            d.line([(x0 + x * sc, y0 - y * sc) for x, y in pts], fill=(20, 20, 20), width=1)
+    draw(make_scale(ScaleSpec(length=120)), 40, 360, 3.0)
+    draw(make_scale(ScaleSpec(kind="circle", radius=35, divisions=72, mid_every=2, major_every=6,
+                              label_step=30)), 560, 170, 3.0)
+    draw(make_scale(ScaleSpec(kind="circle", radius=35, start=225, sweep=270, divisions=50, mid_every=0,
+                              major_every=5, label_step=1, outward=False, rotate_labels=False)), 880, 170, 3.0)
+    im.save(os.path.join(OUT, "skalen.png"))
 
 
 def single_line_fonts():

@@ -764,6 +764,28 @@ then cut out the puzzle.
 inner parts as in O, A, B or 8 would fall out. Select a text or shape; TiLaser lays a bridge (vertical or
 horizontal) of the set width through each inner part.
 
+<!-- hilfe: skala -->
+### Linear and circular scale
+
+*Tools → Generators → Linear scale…* and *Circular scale…* create scales with ticks and numbers – for rulers,
+calipers, knobs, protractors or degree dials. Ticks and numbers are simple lines (single-line font) and go on a
+**cut** layer with little power; a new layer "Scale" is created with 20 % and 1500 mm/min.
+
+![Linear and circular scales](screenshots/en/skalen.png)
+
+| Setting | Effect |
+|---|---|
+| Length / spacing of the ticks | Linear: total length and distance between two ticks (millimetre ruler: 1 mm) |
+| Radius, angle of the first tick, angle covered | Circle: base circle, position of the first tick (90° = top) and arc (360° = full circle) |
+| Number of ticks, clockwise | Circle: division of the arc (72 for 360° = every 5°) and direction |
+| Ticks upwards / outwards | Which side of the base line or base circle the ticks are on |
+| Every n-th tick medium / long | Rhythm of the ticks; the long ones get a number |
+| Tick lengths | short, medium, long |
+| First value, value per major tick | Labels: 0 and 10 give 0, 10, 20 …; for centimetres use 1 |
+| Font size, gap tick – number, font | Look of the numbers |
+| Rotate numbers | Circle: numbers stand with their foot towards the centre (otherwise all horizontal) |
+| Draw base line / base circle | Line from which the ticks start |
+
 <!-- hilfe: knoechelscharnier -->
 ### Knuckle hinge on edge
 
@@ -1667,6 +1689,8 @@ The cut order takes effect when *Object by object* is chosen in the machine sett
 | Generators → Box generator… | Ctrl+Shift+B | Box with finger joints ([Box generator](#box-generator)) |
 | Generators → Gear… | | Involute gear, optionally with a mating gear |
 | Generators → Puzzle… | | Puzzle with frame |
+| Generators → Linear scale… | | Straight scale with ticks and numbers ([Scales](#linear-and-circular-scale)) |
+| Generators → Circular scale… | | Circular scale for knobs, protractors, degree dials |
 | Patterns in area → Living hinge… | | Cut pattern for bending ([Patterns in an area](#patterns-in-an-area)) |
 | Patterns in area → Hole pattern / vent grille… | | Distribute holes or slots |
 | Patterns in area → Engraving pattern… | | Houndstooth, herringbone, honeycomb … as engraving |

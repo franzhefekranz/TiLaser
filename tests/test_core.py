@@ -2700,6 +2700,31 @@ def test_hershey_single_line_fonts():
     nums, h = number_paths("12", [ring], "hershey:futural", 5.0)
     assert nums and not any(p.closed for p in nums) and abs(h - 5.0) < 1e-6
 
+
+def test_scales():
+    from tilaser.core.scales import ScaleSpec, make_scale
+    lin = make_scale(ScaleSpec(length=50, labels=False))
+    ticks = [p for p in lin if np.isclose(p.pts[0, 1], 0) and np.isclose(p.pts[0, 0], p.pts[1, 0])]
+    assert len(ticks) == 51 and len(lin) == 52                                   # 51 Striche + Grundlinie
+    lens = sorted({round(float(p.pts[1, 1]), 3) for p in ticks})
+    assert lens == [2.0, 3.5, 5.0]
+    assert sum(np.isclose(p.pts[1, 1], 5.0) for p in ticks) == 6                  # 0, 10, … 50
+    with_labels = make_scale(ScaleSpec(length=50))
+    assert len(with_labels) > len(lin) and all(not p.closed for p in with_labels)
+    assert g.bbox_of(with_labels)[3] > 5.0                                        # Zahlen über den Strichen
+    circ = make_scale(ScaleSpec(kind="circle", radius=30, divisions=36, mid_every=0, major_every=9,
+                                label_step=90))
+    spokes = [p for p in circ if len(p.pts) == 2 and np.isclose(np.hypot(*p.pts[0]), 30)]
+    assert len(spokes) == 36                                                     # voller Kreis: kein doppelter Strich
+    assert np.allclose(spokes[0].pts[1], [0, 35])                                # erster (langer) Strich oben
+    arc = make_scale(ScaleSpec(kind="circle", sweep=90, divisions=9, labels=False, baseline=False))
+    assert len(arc) == 10                                                        # Bogen: beide Enden
+    try:
+        make_scale(ScaleSpec(kind="circle", radius=3, outward=False))
+        raise AssertionError("ValueError erwartet")
+    except ValueError:
+        pass
+
 if __name__ == "__main__":
     import inspect
     for name, fn in list(globals().items()):
