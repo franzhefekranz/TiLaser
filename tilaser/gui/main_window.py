@@ -795,8 +795,12 @@ class MainWindow(QMainWindow):
         spec = {"kind": "text", "template": text, "font": font, "size": dlg.size.value(),
                 "spacing": dlg.spacing.value(), "letter": dlg.letter.value(), "align": dlg.align.currentData()}
         target = dlg.layer.currentData()
-        self._insert_var_item(spec, target, "Text einfügen",
-                              {TextDialog.NEW_FILL: ("Text Gravur", "fill"), TextDialog.NEW_CUT: ("Text Kontur", "cut")})
+        from ..core.hershey import is_hershey
+        if is_hershey(font):                  # Einlinienschrift: offene Linien lassen sich nicht füllen
+            new = {TextDialog.NEW_FILL: ("Text Linie", "cut"), TextDialog.NEW_CUT: ("Text Linie", "cut")}
+        else:
+            new = {TextDialog.NEW_FILL: ("Text Gravur", "fill"), TextDialog.NEW_CUT: ("Text Kontur", "cut")}
+        self._insert_var_item(spec, target, "Text einfügen", new)
 
     def insert_barcode(self):
         dlg = BarcodeDialog(self.project, self)
@@ -2364,13 +2368,14 @@ class MainWindow(QMainWindow):
         if not items:
             QMessageBox.information(self, title, "Es gibt keine Teile mit geschlossenen Konturen.")
             return
-        font = default_font()
-        if not font:
-            QMessageBox.information(self, title, "Keine Schrift gefunden – die Nummern können nicht erzeugt werden.")
-            return
-        pref = next((l.id for l in self.project.layers if l.mode == "fill" and l.name == i18n_tr("Nummern")),
-                    ParamDialog.NEW_FILL)
-        fields = [("prefix", "Vorsatz (z. B. „T“ oder leer)", "s", "", 8),
+        from ..core import hershey
+        fonts = {hershey.font_id(k): lbl for k, lbl in hershey.FONTS.items() if k in ("futural", "rowmans")}
+        if default_font():
+            fonts["system"] = "Systemschrift (gefüllt)"
+        pref = next((l.id for l in self.project.layers if l.mode in ("fill", "cut") and l.name == i18n_tr("Nummern")),
+                    ParamDialog.NEW_CUT)
+        fields = [("font", "Schrift", "c", hershey.font_id("futural"), fonts),
+                  ("prefix", "Vorsatz (z. B. „T“ oder leer)", "s", "", 8),
                   ("start", "Erste Nummer", "i", 1, (0, 99999)),
                   ("same", "Gleiche Teile bekommen dieselbe Nummer", "b", True, None),
                   ("mirror", "Gespiegelte Teile gelten als gleich", "b", False, None),
@@ -2379,14 +2384,15 @@ class MainWindow(QMainWindow):
                   ("min_height", "Schrifthöhe (mindestens)", "f", 1.5, (0.3, 50, 1, 0.1, " mm")),
                   ("margin", "Abstand zum Rand", "f", 0.8, (0, 20, 1, 0.1, " mm")),
                   ("replace", "Vorhandene Nummern auf dieser Ebene ersetzen", "b", True, None),
-                  ("layer", "Ebene", "layer", None, (("fill",), pref))]
+                  ("layer", "Ebene", "layer", None, (("fill", "cut"), pref))]
         scope = i18n_tr("(Auswahl)") if self._vector_selection() else i18n_tr("(alle Teile)")
         info = (f"{len(items)} Teil(e) {scope}. Nummeriert "
                 "wird in Lesereihenfolge – Zeilen von oben nach unten, darin von links nach rechts. Gleiche Teile "
                 "werden auch gedreht erkannt. Die Nummer kommt an die Stelle mit dem meisten Platz und wird so "
                 "verkleinert, dass sie mit dem Randabstand ins Teil passt; ist selbst die Mindesthöhe zu groß, "
                 "bleibt das Teil ohne Nummer. Mit „ersetzen“ werden alte Nummern auf der gewählten Ebene in diesen "
-                "Teilen vorher entfernt.")
+                "Teilen vorher entfernt. Einlinienschrift: die Ziffern werden als einfache Linie gelasert (schnell) – "
+                "dafür eine Ebene „Schneiden“ mit wenig Leistung; eine Systemschrift braucht eine Ebene „Füllen“.")
         dlg = ParamDialog(title, fields, self.project, info, self)
         if dlg.exec() != ParamDialog.DialogCode.Accepted:
             return
@@ -2396,8 +2402,15 @@ class MainWindow(QMainWindow):
         order = reading_order(rings)
         groups = group_parts([rings[i] for i in order], v["tol"], v["mirror"]) if v["same"] else list(
             range(len(order)))
+        font = v["font"] if v["font"] != "system" else default_font()
+        single = hershey.is_hershey(font)
         self._checkpoint(title)
-        layer = self._target_layer(v["layer"], "fill", i18n_tr("Nummern"))
+        if v["layer"] in (ParamDialog.NEW_FILL, ParamDialog.NEW_CUT):    # neue Ebene passend zur Schrift
+            layer = self.project.add_layer(i18n_tr("Nummern"), mode="cut" if single else "fill")
+            if single:
+                layer.power, layer.speed = 20.0, 1500.0
+        else:
+            layer = self._target_layer(v["layer"], "cut" if single else "fill", i18n_tr("Nummern"))
         prefix = v["prefix"].strip()
         too_small, ids = [], []
         for k, i in enumerate(order):
@@ -2943,7 +2956,10 @@ class MainWindow(QMainWindow):
             return
         self._checkpoint("Text auf Pfad")
         target = dlg.layer.currentData()
-        if target == TextDialog.NEW_FILL:
+        from ..core.hershey import is_hershey
+        if target in (TextDialog.NEW_FILL, TextDialog.NEW_CUT) and is_hershey(font):
+            layer = self.project.add_layer("Text Linie", mode="cut")
+        elif target == TextDialog.NEW_FILL:
             layer = self.project.add_layer("Text Gravur", mode="fill")
         elif target == TextDialog.NEW_CUT:
             layer = self.project.add_layer("Text Kontur", mode="cut")

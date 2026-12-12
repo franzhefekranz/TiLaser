@@ -203,6 +203,11 @@ class TextDialog(QDialog):
         self.font = QComboBox()
         self.font.setEditable(True)
         fonts = system_fonts()
+        from ..core import hershey
+        for name, label in hershey.FONTS.items():          # Einlinienschriften: schnell, nur Linien
+            self.font.addItem(label, hershey.font_id(name))
+        self.font.setItemData(0, "Einlinienschrift: jeder Strich wird nur einmal abgefahren – viel schneller "
+                                 "als eine gefüllte Schrift", Qt.ItemDataRole.ToolTipRole)
         for p in fonts:
             self.font.addItem(os.path.splitext(os.path.basename(p))[0], p)
         df = default_font()
@@ -232,6 +237,11 @@ class TextDialog(QDialog):
         self.layer.addItem("Neue Ebene: Schneiden / Kontur", self.NEW_CUT)
         self.layer.setCurrentIndex(self.layer.count() - 2)
         f.addRow("Schrift", frow)
+        hint1 = QLabel("„Einlinie“-Schriften werden als einfache Linie gelasert (Ebene „Schneiden“ mit wenig "
+                       "Leistung) – schnell und sauber für Beschriftungen und Nummern.")
+        hint1.setWordWrap(True)
+        hint1.setStyleSheet("color: palette(mid);")
+        f.addRow("", hint1)
         f.addRow("Größe", self.size)
         f.addRow("Zeilenabstand", self.spacing)
         f.addRow("Zeichenabstand", self.letter)

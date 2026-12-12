@@ -103,6 +103,7 @@ def main():
     joint_types()
     surface_joint_example()
     burned_example()
+    single_line_fonts()
     hinge_types()
     puzzle_types()
     snap_types()
@@ -157,6 +158,20 @@ def surface_joint_example():
         d.rectangle((ox2 + i * w * s2, oy2, ox2 + (i + 1) * w * s2, oy2 + t * s2), fill=HOLZ, outline=TEXT)
     d.text((ox2 + 45 * s2, 370), _t("zusammengesteckt (Ansicht von vorn)"), fill=TEXT, font=_font(18), anchor="mm")
     im.save(os.path.join(OUT, "zinken_flaeche.png"), optimize=True)
+
+
+def single_line_fonts():
+    """Einlinienschriften: alle mitgelieferten Hershey-Schriften mit Umlauten."""
+    from tilaser.core import hershey
+    im = Image.new("RGB", (1000, 60 + 52 * len(hershey.FONTS)), "white")
+    d = ImageDraw.Draw(im)
+    sc, x0 = 4.2, 330
+    for i, (name, label) in enumerate(hershey.FONTS.items()):
+        y0 = 70 + i * 52
+        d.text((20, y0 - 14), _t(label), fill=TEXT, font=_font(17))
+        for p in hershey.text_polylines("TiLaser Größe 12,5° Nr. 42", hershey.font_id(name), 8.0):
+            d.line([(x0 + x * sc, y0 - y * sc) for x, y in p.pts], fill=(20, 20, 20), width=2)
+    im.save(os.path.join(OUT, "einlinienschriften.png"))
 
 
 def burned_example():

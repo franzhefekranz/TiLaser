@@ -2675,6 +2675,31 @@ def test_lead_in_overcut_corner():
     total = float(np.hypot(*(segs[:, 1] - segs[:, 0]).T).sum())
     assert abs(total - (140 + 40 + 2 * (1.0 + 0.5))) < 1e-6
 
+
+def test_hershey_single_line_fonts():
+    from tilaser.core import hershey
+    from tilaser.core.numbering import number_paths
+    from tilaser.core.text_import import text_to_polylines, text_on_path
+    for name in hershey.FONTS:
+        f = hershey.load(name)
+        assert len(f) >= 95 and f[ord("A")][2]                                   # ASCII komplett
+    polys = text_to_polylines("TA", "hershey:futural", 10.0)
+    assert polys and not any(p.closed for p in polys)                            # nur offene Linien
+    bb = g.bbox_of(polys)
+    assert abs(bb[3] - 7.0) < 1e-9 and abs(bb[1]) < 1e-9                          # Versalhöhe 70 %, Grundlinie 0
+    # Umlaute zusammengesetzt (Grundbuchstabe + 2 Punkte), ß nachgezeichnet, Unbekanntes als „?“
+    f = hershey.load("futural")
+    assert len(hershey.glyph(f, "Ä")[2]) == len(f[ord("A")][2]) + 2
+    assert hershey.glyph(f, "ß")[2] and hershey.glyph(f, "é")[2]
+    assert hershey.glyph(f, "中") == f[ord("?")]
+    two = text_to_polylines("A\nA", "hershey:futural", 10.0, line_spacing=1.5)
+    assert abs(g.bbox_of(two)[1] - (-15.0)) < 1e-9                              # zweite Zeile 15 mm tiefer
+    # Text auf Pfad und Teilenummern funktionieren mit Einlinienschrift
+    assert text_on_path("ABC", "hershey:futural", 5, np.array([[0, 0], [100, 0.]]))
+    ring = np.array([[0, 0], [40, 0], [40, 30], [0, 30]], float)
+    nums, h = number_paths("12", [ring], "hershey:futural", 5.0)
+    assert nums and not any(p.closed for p in nums) and abs(h - 5.0) < 1e-6
+
 if __name__ == "__main__":
     import inspect
     for name, fn in list(globals().items()):

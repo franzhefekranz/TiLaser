@@ -8,6 +8,8 @@ the GitHub release.
 
 - Neu (Ebenen, Schneiden): **Anfahrweg** im Abfall, **Überschnitt** über den Startpunkt hinaus und **Startpunkt an
   einer Ecke** – saubere Schnitte ohne Startmarke mitten auf der Kante und ohne Steg am Ende.
+- Neu: **Einlinienschriften** (Hershey) – Text als einfache Linie statt Umriss, ein Vielfaches schneller zu
+  lasern; in *Text einfügen*, *Text auf Pfad* und *Teile nummerieren* (dort jetzt Standard).
 
 ## 0.10.3
 

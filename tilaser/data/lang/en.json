@@ -1445,7 +1445,6 @@
  "Nachher: ein Teil mit Biegezone": "After: one part with bending zone",
  "Teile nummerieren": "Number parts",
  "Teile nummerieren…": "Number parts…",
- "{0} Teil(e) {1}. Nummeriert wird in Lesereihenfolge – Zeilen von oben nach unten, darin von links nach rechts. Gleiche Teile werden auch gedreht erkannt. Die Nummer kommt an die Stelle mit dem meisten Platz und wird so verkleinert, dass sie mit dem Randabstand ins Teil passt; ist selbst die Mindesthöhe zu groß, bleibt das Teil ohne Nummer. Mit „ersetzen“ werden alte Nummern auf der gewählten Ebene in diesen Teilen vorher entfernt.": "{0} part(s) {1}. Numbering follows reading order – rows from top to bottom, within them from left to right. Identical parts are also recognised when rotated. The number goes where there is the most room and is reduced so that it fits into the part with the edge distance; if even the minimum height is too large, the part stays without a number. With “replace”, old numbers on the chosen layer in these parts are removed first.",
  "(Auswahl)": "(selection)",
  "(alle Teile)": "(all parts)",
  "{0} Teil(e) nummeriert, {1} verschiedene Nummer(n).": "{0} part(s) numbered, {1} different number(s).",
@@ -1579,5 +1578,17 @@
  "Startpunkt an einer Ecke": "Start point at a corner",
  "Geschlossene Konturen beginnen an der nächstgelegenen Ecke statt mitten auf\neiner Kante – die Startmarke fällt dort kaum auf. Festgelegte Startpunkte bleiben.": "Closed contours start at the nearest corner instead of in the middle of\nan edge – the start mark is hardly visible there. Start points set by hand stay.",
  "Anfahrweg": "Lead-in",
- "Überschnitt": "Overcut"
+ "Überschnitt": "Overcut",
+ "Einlinie – Sans": "Single line – Sans",
+ "Einlinie – Sans doppelt": "Single line – Sans double",
+ "Einlinie – Roman": "Single line – Roman",
+ "Einlinie – Serif": "Single line – Serif",
+ "Einlinie – Schreibschrift": "Single line – Script",
+ "Einlinie – Schreibschrift verbunden": "Single line – Script joined",
+ "Einlinienschrift: jeder Strich wird nur einmal abgefahren – viel schneller als eine gefüllte Schrift": "Single-line font: each stroke is followed only once – much faster than a filled font",
+ "„Einlinie“-Schriften werden als einfache Linie gelasert (Ebene „Schneiden“ mit wenig Leistung) – schnell und sauber für Beschriftungen und Nummern.": "\"Single line\" fonts are lasered as a simple line (\"cut\" layer with little power) – fast and clean for labels and numbers.",
+ "Systemschrift (gefüllt)": "System font (filled)",
+ "Text Linie": "Text line",
+ "Einlinienschrift nicht gefunden: {0}": "Single-line font not found: {0}",
+ "{0} Teil(e) {1}. Nummeriert wird in Lesereihenfolge – Zeilen von oben nach unten, darin von links nach rechts. Gleiche Teile werden auch gedreht erkannt. Die Nummer kommt an die Stelle mit dem meisten Platz und wird so verkleinert, dass sie mit dem Randabstand ins Teil passt; ist selbst die Mindesthöhe zu groß, bleibt das Teil ohne Nummer. Mit „ersetzen“ werden alte Nummern auf der gewählten Ebene in diesen Teilen vorher entfernt. Einlinienschrift: die Ziffern werden als einfache Linie gelasert (schnell) – dafür eine Ebene „Schneiden“ mit wenig Leistung; eine Systemschrift braucht eine Ebene „Füllen“.": "{0} part(s) {1}. Numbering follows reading order – rows from top to bottom, within them from left to right. Identical parts are also recognised when rotated. The number goes where there is the most room and is reduced so that it fits into the part with the edge distance; if even the minimum height is too large, the part stays without a number. With “replace”, old numbers on the chosen layer in these parts are removed first. Single-line font: the digits are lasered as a simple line (fast) – use a \"cut\" layer with little power; a system font needs a \"fill\" layer."
 }

@@ -433,6 +433,16 @@ via “…”), size in mm, line and letter spacing, alignment and layer. New la
 (engraving) or **cut/line** by default. You can change the content of an inserted text later with right
 click → *Edit content…*.
 
+**Single-line fonts:** At the top of the font list are the fonts *Single line – Sans, Sans double, Roman, Serif,
+Script* and *Script joined*. Their letters consist of simple lines instead of outlines – the laser follows each
+stroke only once. This is many times faster than a filled font and ideal for labels, part numbers and scales.
+Such text goes on a **cut** layer (new layer "Text line") – with so little power that it only engraves and does
+not cut. Umlauts, "ß" and accented letters are included, other special characters are output as "?". The fonts
+are built in, so a project looks the same on every computer. *Text on path* and *Number parts* can use them as
+well.
+
+![Single-line fonts](screenshots/en/einlinienschriften.png)
+
 <!-- hilfe: variabler-text -->
 ### Variable text, QR code and barcode
 
@@ -909,6 +919,7 @@ identical parts easy to sort and assemble.
 
 | Setting | Effect |
 |---|---|
+| Font | *Single line – Sans* (default) or *Roman*: digits as a simple line, very fast – use a "cut" layer with little power (a new layer "Numbers" is created that way: 20 %, 1500 mm/min). *System font (filled)*: outlined digits on a "fill" layer |
 | Prefix | Text before the number, e.g. “T” for T1, T2 … (empty = just the number) |
 | First number | Counting starts with this number |
 | Identical parts get the same number | Off: every part gets its own number |

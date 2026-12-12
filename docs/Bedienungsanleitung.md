@@ -436,6 +436,17 @@ oder eine Datei über „…“), Größe in mm, Zeilen- und Zeichenabstand, Aus
 Text sind standardmäßig **Füllen** (Gravur) oder **Schneiden/Kontur**. Den Inhalt eines eingefügten Textes
 ändert man später per Rechtsklick → *Inhalt ändern…*.
 
+**Einlinienschriften:** Ganz oben in der Schriftliste stehen die Schriften *Einlinie – Sans, Sans doppelt,
+Roman, Serif, Schreibschrift* und *Schreibschrift verbunden*. Ihre Buchstaben bestehen aus einfachen Linien
+statt aus Umrissen – der Laser fährt jeden Strich nur einmal ab. Das ist ein Vielfaches schneller als eine
+gefüllte Schrift und ideal für Beschriftungen, Teilenummern und Skalen. Solcher Text kommt auf eine Ebene
+**Schneiden** (neue Ebene „Text Linie“) – mit so wenig Leistung, dass nur graviert und nicht geschnitten wird.
+Umlaute, „ß“ und Akzentbuchstaben sind dabei, andere Sonderzeichen werden als „?“ ausgegeben. Die Schriften
+sind fest mitgeliefert, ein Projekt sieht also auf jedem Rechner gleich aus. Auch *Text auf Pfad* und *Teile
+nummerieren* können sie verwenden.
+
+![Einlinienschriften](screenshots/einlinienschriften.png)
+
 <!-- hilfe: variabler-text -->
 ### Variabler Text, QR-Code und Barcode
 
@@ -925,6 +936,7 @@ mit vielen gleichen Teilen leicht sortieren und zusammenbauen.
 
 | Einstellung | Wirkung |
 |---|---|
+| Schrift | *Einlinie – Sans* (Standard) oder *Roman*: Ziffern als einfache Linie, sehr schnell – dafür eine Ebene „Schneiden“ mit wenig Leistung (eine neue Ebene „Nummern“ wird so angelegt: 20 %, 1500 mm/min). *Systemschrift (gefüllt)*: Umriss-Ziffern auf einer Ebene „Füllen“ |
 | Vorsatz | Text vor der Zahl, z. B. „T“ für T1, T2 … (leer = nur die Zahl) |
 | Erste Nummer | Mit dieser Zahl beginnt die Zählung |
 | Gleiche Teile bekommen dieselbe Nummer | Aus: jedes Teil bekommt eine eigene Nummer |
