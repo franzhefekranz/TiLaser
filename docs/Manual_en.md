@@ -665,6 +665,35 @@ If a part is too narrow at the edge for the knobs or the requested number of kno
 TiLaser reports this and changes nothing. Curves of the parts are converted into fine polylines. For the pieces
 of a whole jigsaw picture there is the [puzzle generator](#gear-puzzle-and-stencil-bridges).
 
+<!-- hilfe: schwalbenschwanz -->
+### Dovetail on edge
+
+Like the [puzzle joint](#puzzle-joint-on-edge), but with **trapezoidal dovetails** instead of round knobs: two
+parts lying flat edge to edge interlock; because the head of each tail is wider than its neck, they cannot be
+pulled apart in the plane. Looks more like woodworking than the puzzle knob and suits inlay bands, signs,
+frames and extending boards.
+
+1. Place the two parts edge to edge ([Placing edges together](#placing-edges-together), Alt+K).
+2. Select both parts → *Tools → Dovetail on edge…*
+3. Under **Dovetails on**, choose which part gets the tails.
+
+![Dovetails on one part and alternating](screenshots/schwalbenschwanz.png)
+
+| Setting | Effect |
+|---|---|
+| Dovetails on | Part with the tails (with *alternating*: part with the first one). On slanted edges only on the section where they fit completely into both parts |
+| Width at head | Widest point of a tail |
+| Depth | How far the tail reaches into the other part – the other part must be at least this deep |
+| Flank angle | Inclination of the sides from the perpendicular; 10–20° is usual. Larger = holds better, but the neck becomes narrower |
+| Count per edge | 0 = automatic: one tail about every 2.2 head widths |
+| Alternating on both parts | Tails alternate between one part and the other |
+| Clearance | Gap between tail and recess (half on each part). Positive = looser, negative = tighter |
+| Tolerance | How far apart the edges may be and still count as "touching" |
+| All shared edges | Otherwise only the longest shared edge is processed |
+
+If the neck would be too narrow (angle too large relative to depth) or not enough tails fit on the edge,
+TiLaser reports this and changes nothing.
+
 <!-- hilfe: snap-lock -->
 ### Snap lock on edge
 
@@ -1722,6 +1751,7 @@ The cut order takes effect when *Object by object* is chosen in the machine sett
 | Inlay… | | Insert and matching pocket with kerf compensation ([Inlay](#inlay)) |
 | Living hinge between two edges… | | Join two parts into one via a bending zone from radius and angle ([Living hinge between two edges](#living-hinge-between-two-edges)) |
 | Finger joint on edge… | | Fingers on the shared edge of two parts ([Finger joint on edge](#finger-joint-on-edge)) |
+| Dovetail on edge… | | Trapezoidal dovetails on the shared edge of two parts ([Dovetail on edge](#dovetail-on-edge)) |
 | Puzzle joint on edge… | | Puzzle knobs on the shared edge of two parts ([Puzzle joint on edge](#puzzle-joint-on-edge)) |
 | Snap lock on edge… | | Springy snap tabs on one part, slots in the other ([Snap lock on edge](#snap-lock-on-edge)) |
 | Hammer joint on edge… | | Tenons with a wedge cut in place, mortises in the other part ([Hammer joint on edge](#hammer-joint-on-edge)) |

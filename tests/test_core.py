@@ -2746,6 +2746,33 @@ def test_inlay():
         except ValueError:
             pass
 
+
+def test_dovetail_joint():
+    from tilaser.core.joints import dovetail_joint
+
+    def area(r):
+        return abs(0.5 * float(np.sum(r[:, 0] * np.roll(r[:, 1], -1) - np.roll(r[:, 0], -1) * r[:, 1])))
+    a = [np.array([[0, 0], [60, 0], [60, 30], [0, 30]], float)]
+    b = [np.array([[60, 30], [0, 30], [0, 60], [60, 60]], float)]
+    for alt in (False, True):
+        ra, rb, n = dovetail_joint(a, b, 12, 8, 15, alternate=alt)
+        assert n == 1 and abs(area(ra[0]) + area(rb[0]) - 3600) < 1e-6          # lückenlos ineinander
+        assert abs(ra[0][:, 1].max() - 38) < 1e-9
+        assert (rb[0][:, 1].min() < 22 + 1e-9) == alt
+        top = ra[0][np.abs(ra[0][:, 1] - 38) < 1e-9]
+        neck = ra[0][np.abs(ra[0][:, 1] - 30) < 1e-9]
+        assert np.ptp(top[:2, 0]) > 11.9                                         # Kopf 12 mm breit …
+        w_neck = 12 - 2 * 8 * np.tan(np.radians(15))
+        assert any(abs(abs(neck[k + 1, 0] - neck[k, 0]) - w_neck) < 1e-6 for k in range(len(neck) - 1))  # … Hals schmaler
+    ra, rb, _ = dovetail_joint(a, b, 12, 8, 15, clearance=0.2)
+    assert 3600 - (area(ra[0]) + area(rb[0])) > 5                                 # Fuge bleibt frei
+    for bad in (dict(angle=40), dict(depth=40), dict(count=9)):
+        try:
+            dovetail_joint(a, b, **bad)
+            raise AssertionError("muss abgelehnt werden")
+        except ValueError:
+            pass
+
 if __name__ == "__main__":
     import inspect
     for name, fn in list(globals().items()):

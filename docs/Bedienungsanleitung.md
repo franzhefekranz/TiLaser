@@ -674,6 +674,35 @@ Ist ein Teil an der Kante zu schmal für die Nasen oder passen nicht so viele Na
 TiLaser das und ändert nichts. Kurven der Teile werden in feine Linienzüge umgewandelt. Für die Puzzle-Teile
 eines ganzen Bildes gibt es den [Puzzle-Generator](#zahnrad-puzzle-und-schablonen-stege).
 
+<!-- hilfe: schwalbenschwanz -->
+### Schwalbenschwanz an Kante
+
+Wie die [Puzzle-Verbindung](#puzzle-verbindung-an-kante), aber mit **trapezförmigen Schwalbenschwänzen** statt
+runder Nasen: Zwei Teile, die flach Kante an Kante liegen, greifen ineinander; weil der Kopf jedes Schwanzes
+breiter ist als sein Hals, lassen sie sich in der Ebene nicht auseinanderziehen. Wirkt handwerklicher als die
+Puzzle-Nase und eignet sich für Intarsien-Bänder, Schilder, Rahmen und zum Verlängern von Platten.
+
+1. Die beiden Teile Kante an Kante legen ([Kanten aneinanderlegen](#kanten-aneinanderlegen), Alt+K).
+2. Beide Teile auswählen → *Werkzeuge → Schwalbenschwanz an Kante…*
+3. Unter **Schwalbenschwänze an** wählen, welches Teil die Schwänze bekommt.
+
+![Schwalbenschwanz an einem Teil und abwechselnd](screenshots/schwalbenschwanz.png)
+
+| Einstellung | Wirkung |
+|---|---|
+| Schwalbenschwänze an | Teil mit den Schwänzen (bei *abwechselnd*: Teil mit dem ersten). An schrägen Kanten nur auf dem Stück, auf dem sie ganz in beide Teile passen |
+| Breite am Kopf | Breiteste Stelle eines Schwanzes |
+| Tiefe | Wie weit der Schwanz ins andere Teil ragt – so tief muss das andere Teil mindestens sein |
+| Flankenwinkel | Neigung der Seiten gegen die Senkrechte; 10–20° sind üblich. Größer = hält besser, aber der Hals wird schmaler |
+| Anzahl je Kante | 0 = automatisch: etwa alle 2,2 Kopfbreiten ein Schwanz |
+| Abwechselnd an beiden Teilen | Schwänze abwechselnd am einen und am anderen Teil |
+| Spiel | Abstand zwischen Schwanz und Aussparung (je zur Hälfte an beiden Teilen). Positiv = lockerer, negativ = strammer |
+| Toleranz | Wie weit die Kanten auseinanderliegen dürfen und trotzdem als „berührend“ gelten |
+| Alle gemeinsamen Kanten | Sonst wird nur die längste gemeinsame Kante bearbeitet |
+
+Wäre der Hals zu schmal (Winkel zu groß im Verhältnis zur Tiefe) oder passen nicht genug Schwänze auf die
+Kante, meldet TiLaser das und ändert nichts.
+
 <!-- hilfe: snap-lock -->
 ### Snap-Lock an Kante
 
@@ -1750,6 +1779,7 @@ Die Schnittreihenfolge wirkt, wenn in den Maschineneinstellungen *Objekt für Ob
 | Intarsie… | | Einlegeteil und passende Aussparung mit Ausgleich der Schnittbreite ([Intarsie](#intarsie)) |
 | Biegescharnier zwischen zwei Kanten… | | Zwei Teile über eine Biegezone aus Radius und Winkel zu einem Teil verbinden ([Biegescharnier zwischen zwei Kanten](#biegescharnier-zwischen-zwei-kanten)) |
 | Fingerzinken an Kante… | | Zinken an der gemeinsamen Kante zweier Teile ([Fingerzinken an Kante](#fingerzinken-an-kante)) |
+| Schwalbenschwanz an Kante… | | Trapezförmige Schwalbenschwänze an der gemeinsamen Kante zweier Teile ([Schwalbenschwanz an Kante](#schwalbenschwanz-an-kante)) |
 | Puzzle-Verbindung an Kante… | | Puzzle-Nasen an der gemeinsamen Kante zweier Teile ([Puzzle-Verbindung an Kante](#puzzle-verbindung-an-kante)) |
 | Snap-Lock an Kante… | | Federnde Rastlaschen an einem Teil, Schlitze im anderen ([Snap-Lock an Kante](#snap-lock-an-kante)) |
 | Hammerverbindung an Kante… | | Zapfen mit mitgelasertem Keil, Zapfenlöcher im anderen Teil ([Hammerverbindung an Kante](#hammerverbindung-an-kante)) |

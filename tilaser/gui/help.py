@@ -34,6 +34,7 @@ DIALOGS = {
 # ParamDialog nach (deutschem) Titel
 PARAM_DIALOGS = {"Biegescharnier": "muster", "Lochmuster": "muster", "Gravurmuster": "muster",
                  "Fingerzinken an Kante": "fingerzinken", "Puzzle-Verbindung an Kante": "puzzle-verbindung",
+                 "Schwalbenschwanz an Kante": "schwalbenschwanz", "Intarsie": "intarsie",
                  "Snap-Lock an Kante": "snap-lock", "Hammerverbindung an Kante": "hammerverbindung",
                  "Schablonen-Stege": "zahnrad-puzzle",
                  "Zahnrad": "zahnrad-puzzle", "Puzzle": "zahnrad-puzzle",

@@ -21,7 +21,7 @@ from tilaser.core import patterns as pt                     # noqa: E402
 from tilaser.core.joints import (HammerSpec, KnuckleSpec, LatchSpec, SnapSpec, finger_joint,  # noqa: E402
                                  hammer_joint, spring_latch, SliderLatchSpec, slider_latch, slider_plate,
                                  slider_key,
-                                 hammer_tenon_profile, knuckle_hinge, knuckle_hole, knuckle_plate, puzzle_joint,
+                                 dovetail_joint, hammer_tenon_profile, knuckle_hinge, knuckle_hole, knuckle_plate, puzzle_joint,
                                  snap_lock, snap_tab_profile)
 from tilaser.core.shapes_gen import gear_pair, jigsaw, stencil_bridges   # noqa: E402
 from tilaser.core.text_import import default_font, text_to_polylines     # noqa: E402
@@ -107,6 +107,7 @@ def main():
     scales_example()
     hinge_types()
     puzzle_types()
+    dovetail_types()
     snap_types()
     hammer_types()
     knuckle_types()
@@ -248,6 +249,23 @@ def puzzle_types():
                 d.polygon([(x * sc + ox, 330 - y * sc) for x, y in r], fill=col, outline=TEXT)
         d.text((ox + 40 * sc, 370), _t(label), fill=TEXT, font=_font(18), anchor="mm")
     im.save(os.path.join(OUT, "puzzle_verbindung.png"), optimize=True)
+
+
+def dovetail_types():
+    """Schwalbenschwanz: an einem Teil und abwechselnd, Teile leicht auseinandergezogen."""
+    a = [np.array([[0, 0], [80, 0], [80, 35], [0, 35.]])]
+    b = [np.array([[0, 35], [80, 35], [80, 70], [0, 70.]])]
+    im = Image.new("RGB", (900, 420), "white")
+    d = ImageDraw.Draw(im)
+    sc = 3.6
+    for i, (alt, label) in enumerate(((False, "Schwalbenschwänze an einem Teil"), (True, "Abwechselnd"))):
+        ra, rb, _ = dovetail_joint(a, b, 12, 8, 15, 0, 0.0, alt)
+        ox = 60 + i * 450
+        for rs, col, dy in ((ra, HOLZ, 0), (rb, (150, 190, 230), 6)):
+            for r in rs:
+                d.polygon([(x * sc + ox, 340 - (y + dy) * sc) for x, y in r], fill=col, outline=TEXT)
+        d.text((ox + 40 * sc, 390), _t(label), fill=TEXT, font=_font(18), anchor="mm")
+    im.save(os.path.join(OUT, "schwalbenschwanz.png"), optimize=True)
 
 
 def snap_types():

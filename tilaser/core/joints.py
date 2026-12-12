@@ -403,6 +403,13 @@ def puzzle_joint(rings_a, rings_b, size: float = 10.0, count: int = 0, clearance
         raise ValueError("Die Nasengröße muss größer als 0 sein.")
     if not -0.5 * size < clearance < 0.25 * size:
         raise ValueError("Das Spiel ist für diese Nasengröße zu groß.")
+    return _knob_joint(rings_a, rings_b, size, puzzle_height(size), lambda L: puzzle_count(L, size),
+                       lambda c, sg, d: puzzle_profile(c, sg, size, d), count, clearance, alternate, tol, all_edges)
+
+
+def _knob_joint(rings_a, rings_b, size, height, auto_count, profile, count, clearance, alternate, tol, all_edges):
+    """Gemeinsamer Ablauf für Puzzle und Schwalbenschwanz: Nasen der Breite ``size`` und Höhe ``height``
+    gleichmäßig auf dem nutzbaren Stück jeder gemeinsamen Kante verteilen."""
     ra = [np.asarray(r, float).copy() for r in rings_a]
     rb = [np.asarray(r, float).copy() for r in rings_b]
     edges = find_shared_edges(ra, rb, tol=tol, min_len=1.2 * size)
@@ -411,13 +418,12 @@ def puzzle_joint(rings_a, rings_b, size: float = 10.0, count: int = 0, clearance
                          "an Kante legen (z. B. mit Anordnen → Kanten aneinanderlegen) oder die Nasen kleiner wählen.")
     if not all_edges:
         edges = edges[:1]
-    height = puzzle_height(size)
     jobs = []
     for e in edges:
         # schräg anschließende Nachbarkanten: Nasen nur dort, wo sie ganz in beide Teile passen
         lo, hi = finger_range(ra, rb, e.p0, e.p1, height)
         span = hi - lo
-        n = count if count > 0 else puzzle_count(span, size)
+        n = count if count > 0 else auto_count(span)
         if n * 1.1 * size > span:
             raise ValueError(f"Auf die Kante ({span:.1f} mm nutzbar) passen keine {n} Nasen mit {size:g} mm – "
                              "weniger Nasen oder kleinere Nasen wählen.")
@@ -437,7 +443,7 @@ def puzzle_joint(rings_a, rings_b, size: float = 10.0, count: int = 0, clearance
         # grow < 0: eigene Nasen etwas kleiner, eigene Aussparungen etwas größer (Teil A); grow > 0 für Teil B
         pts = [(0.0, 0.0)]
         for sc, sg in zip(centers, signs):
-            pts += puzzle_profile([sc], [sg], size, grow * sg)
+            pts += profile([sc], [sg], grow * sg)
         pts.append((e.length, 0.0))
         return np.array([e.p0 + u * s + v * t for s, t in pts])
 
@@ -447,6 +453,47 @@ def puzzle_joint(rings_a, rings_b, size: float = 10.0, count: int = 0, clearance
     for e, centers, signs, u, v in sorted(jobs, key=lambda j: -j[0].kb):
         rb[e.rb] = _insert_points(rb[e.rb], e.kb, world(e, centers, signs, u, v, +half))
     return ra, rb, len(jobs)
+
+
+# ---------------------------------------------------------------- Schwalbenschwanz
+
+def dovetail_profile(centers, signs, width: float, depth: float, angle: float = 15.0,
+                     delta: float = 0.0) -> list[tuple[float, float]]:
+    """Punkte (s, t) der Schwalbenschwänze entlang einer Kante (t > 0 = von Teil A nach B).
+
+    width = Breite am Kopf (breiteste Stelle), depth = wie weit der Schwanz über die Kante ragt,
+    angle = Neigung der Flanken gegen die Senkrechte. delta verschiebt die Kontur senkrecht nach außen."""
+    ta = math.tan(math.radians(angle))
+    out: list[tuple[float, float]] = []
+    for sc, sg in zip(centers, signs):
+        a = width / 2 - depth * ta + delta / math.cos(math.radians(angle))     # halbe Breite am Hals
+        h = depth + delta
+        w = a + h * ta                                                          # halbe Breite am Kopf
+        pts = [(sc - a, 0.0), (sc - w, h), (sc + w, h), (sc + a, 0.0)]
+        out += [(s, sg * t) for s, t in pts]
+    return out
+
+
+def dovetail_joint(rings_a, rings_b, width: float = 12.0, depth: float = 8.0, angle: float = 15.0,
+                   count: int = 0, clearance: float = 0.0, alternate: bool = False, tol: float = 0.5,
+                   all_edges: bool = False):
+    """Schwalbenschwänze an der längsten gemeinsamen Kante (oder allen) zweier Teile, die Kante an Kante
+    liegen – wie die Puzzle-Verbindung, aber mit trapezförmigen Schwänzen. Teil A bekommt die Schwänze,
+    Teil B die passenden Aussparungen (bei alternate abwechselnd). Gibt neue Ringe für A, B und die Anzahl
+    der bearbeiteten Kanten zurück."""
+    if width <= 0 or depth <= 0:
+        raise ValueError("Breite und Tiefe der Schwalbenschwänze müssen größer als 0 sein.")
+    if not 0 < angle < 45:
+        raise ValueError("Der Flankenwinkel muss zwischen 0° und 45° liegen.")
+    neck = width - 2 * depth * math.tan(math.radians(angle))
+    if neck < 0.25 * width:
+        raise ValueError(f"Der Hals wäre nur {max(neck, 0):.1f} mm breit – flacheren Winkel, geringere Tiefe oder "
+                         "breitere Schwänze wählen.")
+    if not -0.25 * neck < clearance < 0.25 * neck:
+        raise ValueError("Das Spiel ist für diese Schwalbenschwänze zu groß.")
+    return _knob_joint(rings_a, rings_b, width, depth, lambda L: max(1, int(L // (2.2 * width))),
+                       lambda c, sg, d: dovetail_profile(c, sg, width, depth, angle, d), count, clearance,
+                       alternate, tol, all_edges)
 
 
 # ---------------------------------------------------------------- Snap-Lock (Rastlaschen)

@@ -1642,5 +1642,21 @@
  "Die Vorlage braucht mindestens eine geschlossene Kontur.": "The template needs at least one closed contour.",
  "Die Schnittbreite darf nicht negativ sein.": "The kerf width must not be negative.",
  "Die Vorlage ist zu schmal für diese Schnittbreite – die Aussparung verschwindet.": "The template is too narrow for this kerf width – the pocket disappears.",
- "Mit diesem Spiel verschwindet das Einlegeteil – Passung erhöhen.": "With this play the insert disappears – increase the fit."
+ "Mit diesem Spiel verschwindet das Einlegeteil – Passung erhöhen.": "With this play the insert disappears – increase the fit.",
+ "Schwalbenschwanz an Kante": "Dovetail on edge",
+ "Schwalbenschwanz an Kante…": "Dovetail on edge…",
+ "Das gewählte Teil bekommt trapezförmige Schwalbenschwänze, das andere genau passende Aussparungen – die Teile halten in der Ebene zusammen, weil der Kopf breiter ist als der Hals. Flankenwinkel: Neigung der Seiten (10–20° sind üblich). Automatisch etwa alle 2,2 Kopfbreiten ein Schwanz. Spiel: positiv = lockerer, negativ = strammer. Kurven der Teile werden in feine Linienzüge umgewandelt.": "The selected part gets trapezoidal dovetails, the other one exactly matching recesses – the parts hold together in the plane because the head is wider than the neck. Flank angle: inclination of the sides (10–20° is usual). Automatic: one tail about every 2.2 head widths. Clearance: positive = looser, negative = tighter. Curves of the parts are converted into fine polylines.",
+ "Trapezförmige Schwalbenschwänze an der gemeinsamen Kante zweier Teile, die Kante an Kante liegen": "Trapezoidal dovetails on the shared edge of two parts lying edge to edge",
+ "Schwalbenschwanz an {0} Kante(n) erzeugt.": "Dovetail created on {0} edge(s).",
+ "Schwalbenschwänze an": "Dovetails on",
+ "Breite am Kopf": "Width at head",
+ "Tiefe": "Depth",
+ "Flankenwinkel": "Flank angle",
+ "Abwechselnd an beiden Teilen": "Alternating on both parts",
+ "Breite und Tiefe der Schwalbenschwänze müssen größer als 0 sein.": "Width and depth of the dovetails must be greater than 0.",
+ "Der Flankenwinkel muss zwischen 0° und 45° liegen.": "The flank angle must be between 0° and 45°.",
+ "Der Hals wäre nur {0} mm breit – flacheren Winkel, geringere Tiefe oder breitere Schwänze wählen.": "The neck would only be {0} mm wide – choose a flatter angle, less depth or wider tails.",
+ "Das Spiel ist für diese Schwalbenschwänze zu groß.": "The clearance is too large for these dovetails.",
+ "Schwalbenschwänze an einem Teil": "Dovetails on one part",
+ "Abwechselnd": "Alternating"
 }

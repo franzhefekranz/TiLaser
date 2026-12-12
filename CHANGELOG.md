@@ -14,6 +14,8 @@ the GitHub release.
   Drehknöpfe, Winkelmesser und Gradscheiben.
 - Neu: *Werkzeuge → Intarsie…* – Einlegeteil und Aussparung aus einer Form, mit Ausgleich der Schnittbreite und
   einstellbarer Passung, optional gespiegelt.
+- Neu: *Werkzeuge → Schwalbenschwanz an Kante…* – trapezförmige Schwalbenschwänze zwischen zwei Teilen, die
+  Kante an Kante liegen (Breite, Tiefe, Flankenwinkel, abwechselnd, Spiel).
 
 ## 0.10.3
 

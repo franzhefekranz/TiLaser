@@ -364,6 +364,9 @@ class MainWindow(QMainWindow):
                                "Zinken an der gemeinsamen Kante zweier Teile, optional mit Dogbone-Ecken"))
         wz.addAction(self._act("Puzzle-Verbindung an Kante…", self.puzzle_joint_tool, None,
                                "Puzzle-Nasen an der gemeinsamen Kante zweier Teile, die Kante an Kante liegen"))
+        wz.addAction(self._act("Schwalbenschwanz an Kante…", self.dovetail_joint_tool, None,
+                               "Trapezförmige Schwalbenschwänze an der gemeinsamen Kante zweier Teile, die Kante an "
+                               "Kante liegen"))
         wz.addAction(self._act("Snap-Lock an Kante…", self.snap_lock_tool, None,
                                "Federnde Rastlaschen an einem Teil, passende Schlitze im anderen (Steckverbindung "
                                "im rechten Winkel ohne Leim)"))
@@ -1895,8 +1898,15 @@ class MainWindow(QMainWindow):
         self.statusBar().showMessage(f"Fingerzinken an {n} Kante(n) erzeugt.", 6000)
 
     def puzzle_joint_tool(self):
-        from ..core.joints import puzzle_height, puzzle_joint, sides
-        title = "Puzzle-Verbindung an Kante"
+        self._edge_knob_tool("puzzle")
+
+    def dovetail_joint_tool(self):
+        self._edge_knob_tool("dovetail")
+
+    def _edge_knob_tool(self, kind: str):
+        from ..core.joints import dovetail_joint, puzzle_height, puzzle_joint, sides
+        dove = kind == "dovetail"
+        title = "Schwalbenschwanz an Kante" if dove else "Puzzle-Verbindung an Kante"
         items = self._vector_selection()
         if len(items) != 2:
             QMessageBox.information(self, title, "Bitte genau zwei Teile auswählen, deren Kanten sich berühren.")
@@ -1911,14 +1921,27 @@ class MainWindow(QMainWindow):
             return
         where = {"left": "links", "right": "rechts", "top": "oben", "bottom": "unten"}
         who = {str(k): f"{it.name} ({i18n_tr(where[pos[k]])})" for k, it in enumerate(items)}
-        fields = [("knobs_on", "Nasen an", "c", "0", who),
-                  ("size", "Nasengröße (Kopfdurchmesser)", "f", 10.0, (2, 200, 1, 1, " mm")),
-                  ("count", "Anzahl je Kante (0 = automatisch)", "i", 0, (0, 100)),
-                  ("alternate", "Nasen abwechselnd an beiden Teilen", "b", False, None),
-                  ("clearance", "Spiel", "f", 0.0, (-1, 2, 2, 0.05, " mm")),
-                  ("tol", "Toleranz für „berühren“", "f", 0.5, (0.01, 5, 2, 0.1, " mm")),
-                  ("all", "Alle gemeinsamen Kanten (sonst nur die längste)", "b", False, None)]
-        info = ("Das gewählte Teil bekommt runde Nasen mit schmalerem Hals, das andere genau passende Aussparungen – "
+        if dove:
+            fields = [("knobs_on", "Schwalbenschwänze an", "c", "0", who),
+                      ("size", "Breite am Kopf", "f", 12.0, (2, 200, 1, 1, " mm")),
+                      ("depth", "Tiefe", "f", 8.0, (1, 200, 1, 1, " mm")),
+                      ("angle", "Flankenwinkel", "f", 15.0, (1, 44, 1, 1, " °")),
+                      ("count", "Anzahl je Kante (0 = automatisch)", "i", 0, (0, 100)),
+                      ("alternate", "Abwechselnd an beiden Teilen", "b", False, None)]
+        else:
+            fields = [("knobs_on", "Nasen an", "c", "0", who),
+                      ("size", "Nasengröße (Kopfdurchmesser)", "f", 10.0, (2, 200, 1, 1, " mm")),
+                      ("count", "Anzahl je Kante (0 = automatisch)", "i", 0, (0, 100)),
+                      ("alternate", "Nasen abwechselnd an beiden Teilen", "b", False, None)]
+        fields += [("clearance", "Spiel", "f", 0.0, (-1, 2, 2, 0.05, " mm")),
+                   ("tol", "Toleranz für „berühren“", "f", 0.5, (0.01, 5, 2, 0.1, " mm")),
+                   ("all", "Alle gemeinsamen Kanten (sonst nur die längste)", "b", False, None)]
+        info = ("Das gewählte Teil bekommt trapezförmige Schwalbenschwänze, das andere genau passende Aussparungen – "
+                "die Teile halten in der Ebene zusammen, weil der Kopf breiter ist als der Hals. Flankenwinkel: "
+                "Neigung der Seiten (10–20° sind üblich). Automatisch etwa alle 2,2 Kopfbreiten ein Schwanz. Spiel: "
+                "positiv = lockerer, negativ = strammer. Kurven der Teile werden in feine Linienzüge umgewandelt."
+                ) if dove else (
+                "Das gewählte Teil bekommt runde Nasen mit schmalerem Hals, das andere genau passende Aussparungen – "
                 "die Teile halten in der Ebene zusammen wie Puzzleteile. Automatisch etwa alle 2,5 Kopfdurchmesser "
                 "eine Nase. Spiel: positiv = lockerer (z. B. 0,1 mm), negativ = strammer; der Laser nimmt selbst "
                 "schon etwas Material weg. Kurven der Teile werden in feine Linienzüge umgewandelt.")
@@ -1932,8 +1955,13 @@ class MainWindow(QMainWindow):
         ia = [i for i, (p, _) in enumerate(wa) if p.closed]
         ib = [i for i, (p, _) in enumerate(wb) if p.closed]
         try:
-            ra, rb, n = puzzle_joint([wa[i][0].pts for i in ia], [wb[i][0].pts for i in ib], v["size"], v["count"],
-                                     v["clearance"], v["alternate"], v["tol"], v["all"])
+            pa, pb = [wa[i][0].pts for i in ia], [wb[i][0].pts for i in ib]
+            if dove:
+                ra, rb, n = dovetail_joint(pa, pb, v["size"], v["depth"], v["angle"], v["count"], v["clearance"],
+                                           v["alternate"], v["tol"], v["all"])
+            else:
+                ra, rb, n = puzzle_joint(pa, pb, v["size"], v["count"], v["clearance"], v["alternate"], v["tol"],
+                                         v["all"])
         except ValueError as e:
             QMessageBox.information(self, title, str(e))
             return
@@ -1946,8 +1974,11 @@ class MainWindow(QMainWindow):
                     new_world[i] = (g.Polyline(rr[k], True), world[i][1])
             new_ids.append(self._replace_item(it, new_world).id)
         self.canvas.select_only(new_ids)
-        self.statusBar().showMessage(f"Puzzle-Verbindung an {n} Kante(n) erzeugt (Nasen ragen "
-                                     f"{puzzle_height(v['size']):.1f} mm über die Kante).", 6000)
+        if dove:
+            self.statusBar().showMessage(f"Schwalbenschwanz an {n} Kante(n) erzeugt.", 6000)
+        else:
+            self.statusBar().showMessage(f"Puzzle-Verbindung an {n} Kante(n) erzeugt (Nasen ragen "
+                                         f"{puzzle_height(v['size']):.1f} mm über die Kante).", 6000)
 
     def snap_lock_tool(self):
         from ..core.joints import SnapSpec, sides, snap_height, snap_lock
